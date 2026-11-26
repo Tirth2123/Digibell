@@ -90,7 +90,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
   @override
   void initState() {
     super.initState();
-    initPlatformState();
+    if (Platform.isIOS) {
+      initPlatformState();
+    }
     _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       setState(() {
