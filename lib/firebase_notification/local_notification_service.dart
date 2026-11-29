@@ -100,6 +100,14 @@ class LocalNotificationService {
 
     logger.i("Notification tapped with title: ${data['title']}");
 
+    if (data['type'] == 'callback_request') {
+      await navigatorKey.currentState?.pushNamed(
+        AppScreens.callHistoryScreen,
+        arguments: 1,
+      );
+      return;
+    }
+
     if (data['title'] == 'Incoming Voice Call...' || data['title'] == 'Incoming Video Call...') {
       try {
         final Map<String, dynamic> jsonObject = jsonDecode(data['data']);

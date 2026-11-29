@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:Digibells/firebase_notification/call_notification.dart';
+import 'package:Digibells/firebase_notification/local_notification_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
@@ -98,15 +99,27 @@ class NotificationService {
       logger.w("Local Notification = ${message.toMap()}");
       logger.w("Local Notification 11= ${message.data['title']}");
       //AlertUtils.showToast(message.data['title']);
-      handleNotification(message);
+      handleNotification(message, fromTap: false);
      // _checkForInitialMessage();
     });
 
-    // Handle notification taps
+    // Handle notification taps (background -> foreground)
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       logger.w("Notification opened = ${message.toMap()}");
-      handleNotification(message);
+      handleNotification(message, fromTap: true);
      // _handleMessage(message);
+    });
+
+    // Handle notification tap when app was terminated (cold start)
+    _firebaseMessaging.getInitialMessage().then((RemoteMessage? message) {
+      if (message != null && message.data['type'] == 'callback_request') {
+        Future.delayed(const Duration(milliseconds: 600), () {
+          navigatorKey.currentState?.pushNamed(
+            AppScreens.callHistoryScreen,
+            arguments: 1,
+          );
+        });
+      }
     });
 
 
@@ -117,7 +130,24 @@ class NotificationService {
     return await _firebaseMessaging.getToken();
   }
   
-  Future<void> handleNotification(dynamic message) async {
+  Future<void> handleNotification(dynamic message, {bool fromTap = false}) async {
+    final String? msgType = message.data['type']?.toString();
+    if (msgType == 'callback_request') {
+      if (fromTap) {
+        await navigatorKey.currentState?.pushNamed(
+          AppScreens.callHistoryScreen,
+          arguments: 1,
+        );
+      } else {
+        await LocalNotificationService().showNotification(
+          title: message.data['title']?.toString() ?? 'Callback Request',
+          body: message.data['body']?.toString() ?? 'Someone requested a callback',
+          payload: jsonEncode(message.data),
+        );
+      }
+      return;
+    }
+
     final String? topAction = message.data['actionType']?.toString();
     final String? title = message.data['title']?.toString();
     if (topAction == 'callCut' ||

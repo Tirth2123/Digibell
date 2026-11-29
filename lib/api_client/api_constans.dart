@@ -74,6 +74,10 @@ class APIConstants {
   // call history
   static const callHistory = "/call/history/v1";
 
+  // masked callback
+  static const callbackList = "/callback/list/v1";
+  static const callbackInitiate = "/callback/initiate/v1";
+
   // add members
   static const addMembers = "/member/add/v1";
   static const getAllMembers = "/member/my/v1";

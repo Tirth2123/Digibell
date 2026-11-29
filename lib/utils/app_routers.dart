@@ -110,7 +110,9 @@ class AppRouter {
       case AppScreens.callHistoryScreen:
         return _buildRoute(
           settings,
-          CallHistoryScreen(),
+          CallHistoryScreen(
+            initialTab: settings.arguments is int ? settings.arguments as int : 0,
+          ),
         );
       case AppScreens.profileScreen:
         return _buildRoute(
