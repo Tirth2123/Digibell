@@ -98,6 +98,12 @@ class APIConstants {
     return "/qr/member/list/$id/v1";
   }
 
+  // hotel rooms CRUD
+  static const bulkGenerateHotelRooms = "/qr/hotel/rooms/bulk-generate/v1";
+  static String hotelRooms(String parentQrId) => "/qr/hotel/rooms/$parentQrId/v1";
+  static String updateHotelRoom(String id) => "/qr/hotel/room/$id/v1";
+  static String deleteHotelRoom(String id) => "/qr/hotel/room/$id/v1";
+
   //subscription
   static String subscriptionDetails(String type, String search) {
     return "/subscription/list/v1?type=$type&searchQuery=$search";

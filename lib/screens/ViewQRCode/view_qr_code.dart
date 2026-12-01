@@ -283,9 +283,12 @@ class _ViewQRCodeScreenState extends State<ViewQRCodeScreen> {
                                                 ),
                                               ),
                                             )
-                                          : Image.asset(
-                                              "",
-                                              height: 270.h,
+                                          : CachedNetworkImage(
+                                              height: MediaQuery.of(context).size.height / 2.95,
+                                              imageUrl:
+                                                  "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${Uri.encodeComponent('https://digibellstechnologies.com/callnow/${widget.id}')}",
+                                              fit: BoxFit.contain,
+                                              width: double.infinity,
                                             ),
                                       SizedBox(
                                         height: 10.h,

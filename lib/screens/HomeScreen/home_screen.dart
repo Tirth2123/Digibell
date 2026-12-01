@@ -7,6 +7,7 @@ import 'package:Digibells/screens/HomeScreen/get_all_qr_details/bloc/get_all_qr_
 import 'package:Digibells/screens/HomeScreen/update_qr_status/bloc/update_qr_status_bloc.dart';
 import 'package:Digibells/screens/HomeScreen/update_qr_status/bloc/update_qr_status_event.dart';
 import 'package:Digibells/screens/HomeScreen/update_qr_status/bloc/update_qr_status_state.dart';
+import 'package:Digibells/screens/HotelRooms/hotel_rooms_screen.dart';
 import 'package:Digibells/screens/NotificationScreen/get_notification/bloc/get_notification_bloc.dart';
 import 'package:Digibells/screens/NotificationScreen/get_notification/bloc/get_notification_event.dart';
 import 'package:Digibells/utils/alert_utils.dart';
@@ -229,7 +230,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         ));
   }
 
-  Widget sectionAll(List<GetAllQRList>? data) {
+  Widget sectionAll(List<GetAllQRList>? rawData) {
+    final data = rawData
+        ?.where((item) => item.parentQrId == null || item.parentQrId!.isEmpty)
+        .toList();
     return SingleChildScrollView(
       child: ListView.builder(
           shrinkWrap: true,
@@ -484,6 +488,57 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         ),
                       ),
                     ),
+                    if (data?[index].type == 'hotel')
+                      Padding(
+                        padding: EdgeInsets.only(
+                          left: 22.w,
+                          right: 22.w,
+                          top: 10.h,
+                        ),
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => HotelRoomsScreen(
+                                  parentQrId: data?[index].sId ?? '',
+                                  hotelName: data?[index].hotelName ?? 'Hotel',
+                                  hotelContactNumber: data?[index].hotelContactNumber?.toString(),
+                                ),
+                              ),
+                            );
+                            if (mounted) {
+                              BlocProvider.of<GetAllQRDetailsBloc>(context).add(
+                                PerformGetAllQRDetailsEvent(),
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            elevation: 0,
+                            backgroundColor: const Color(0xFFF0F7F5),
+                            padding: EdgeInsets.symmetric(vertical: 11.h),
+                            shape: RoundedRectangleBorder(
+                              side: BorderSide(color: AppStyles.primary.withValues(alpha: 0.4)),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.meeting_room_outlined, color: AppStyles.primary, size: 19.sp),
+                              SizedBox(width: 10.w),
+                              Text(
+                                'Manage Rooms',
+                                style: AppStyles.greyColor_12_w500.copyWith(
+                                  fontSize: 15.sp,
+                                  color: AppStyles.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     SizedBox(
                       height: 25.h,
                     ),
@@ -808,6 +863,57 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               ),
                             ),
                           ),
+                          if (filteredList[index].type == 'hotel')
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left: 22.w,
+                                right: 22.w,
+                                top: 10.h,
+                              ),
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => HotelRoomsScreen(
+                                        parentQrId: filteredList[index].sId ?? '',
+                                        hotelName: filteredList[index].hotelName ?? 'Hotel',
+                                        hotelContactNumber: filteredList[index].hotelContactNumber?.toString(),
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    BlocProvider.of<GetAllQRDetailsBloc>(context).add(
+                                      PerformGetAllQRDetailsEvent(),
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  elevation: 0,
+                                  backgroundColor: const Color(0xFFF0F7F5),
+                                  padding: EdgeInsets.symmetric(vertical: 11.h),
+                                  shape: RoundedRectangleBorder(
+                                    side: BorderSide(color: AppStyles.primary.withValues(alpha: 0.4)),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.meeting_room_outlined, color: AppStyles.primary, size: 19.sp),
+                                    SizedBox(width: 10.w),
+                                    Text(
+                                      'Manage Rooms',
+                                      style: AppStyles.greyColor_12_w500.copyWith(
+                                        fontSize: 15.sp,
+                                        color: AppStyles.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           SizedBox(
                             height: 25.h,
                           ),
@@ -885,7 +991,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   Widget sectionHotel(List<GetAllQRList>? data) {
-    final filteredList = data?.where((item) => item.type == 'hotel').toList() ?? [];
+    final filteredList = data
+            ?.where((item) =>
+                item.type == 'hotel' &&
+                (item.parentQrId == null || item.parentQrId!.isEmpty))
+            .toList() ??
+        [];
     return filteredList.length == 0
         ? Center(child: Text("No hotel added!"))
         : SingleChildScrollView(
@@ -1261,6 +1372,57 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               ),
                             ),
                           ),
+                          if (filteredList[index].type == 'hotel')
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left: 22.w,
+                                right: 22.w,
+                                top: 10.h,
+                              ),
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => HotelRoomsScreen(
+                                        parentQrId: filteredList[index].sId ?? '',
+                                        hotelName: filteredList[index].hotelName ?? 'Hotel',
+                                        hotelContactNumber: filteredList[index].hotelContactNumber?.toString(),
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    BlocProvider.of<GetAllQRDetailsBloc>(context).add(
+                                      PerformGetAllQRDetailsEvent(),
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  elevation: 0,
+                                  backgroundColor: const Color(0xFFF0F7F5),
+                                  padding: EdgeInsets.symmetric(vertical: 11.h),
+                                  shape: RoundedRectangleBorder(
+                                    side: BorderSide(color: AppStyles.primary.withValues(alpha: 0.4)),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.meeting_room_outlined, color: AppStyles.primary, size: 19.sp),
+                                    SizedBox(width: 10.w),
+                                    Text(
+                                      'Manage Rooms',
+                                      style: AppStyles.greyColor_12_w500.copyWith(
+                                        fontSize: 15.sp,
+                                        color: AppStyles.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           SizedBox(
                             height: 25.h,
                           ),
@@ -1579,6 +1741,57 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               ),
                             ),
                           ),
+                          if (filteredList[index].type == 'hotel')
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left: 22.w,
+                                right: 22.w,
+                                top: 10.h,
+                              ),
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => HotelRoomsScreen(
+                                        parentQrId: filteredList[index].sId ?? '',
+                                        hotelName: filteredList[index].hotelName ?? 'Hotel',
+                                        hotelContactNumber: filteredList[index].hotelContactNumber?.toString(),
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    BlocProvider.of<GetAllQRDetailsBloc>(context).add(
+                                      PerformGetAllQRDetailsEvent(),
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  elevation: 0,
+                                  backgroundColor: const Color(0xFFF0F7F5),
+                                  padding: EdgeInsets.symmetric(vertical: 11.h),
+                                  shape: RoundedRectangleBorder(
+                                    side: BorderSide(color: AppStyles.primary.withValues(alpha: 0.4)),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.meeting_room_outlined, color: AppStyles.primary, size: 19.sp),
+                                    SizedBox(width: 10.w),
+                                    Text(
+                                      'Manage Rooms',
+                                      style: AppStyles.greyColor_12_w500.copyWith(
+                                        fontSize: 15.sp,
+                                        color: AppStyles.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           SizedBox(
                             height: 25.h,
                           ),

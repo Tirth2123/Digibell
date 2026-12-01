@@ -87,8 +87,8 @@ class AppRouter {
         return _buildRoute(
           settings,
           ViewQRCodeScreen(
-            qrCode: argument['qrCode'],
-            id: argument['id'],
+            qrCode: argument['qrCode']?.toString() ?? '',
+            id: argument['id']?.toString() ?? '',
           ),
         );
       case AppScreens.addMemberScreen:

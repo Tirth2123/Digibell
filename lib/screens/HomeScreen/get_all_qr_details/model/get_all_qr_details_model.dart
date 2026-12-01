@@ -58,6 +58,8 @@ class GetAllQRList {
   String? otherDetails;
   String? hotelName;
   int? hotelContactNumber;
+  String? roomNumber;
+  String? parentQrId;
   int? remainingDay;
   String? subscriptionId;
   SubscriptionDetails? subscriptionDetails;
@@ -87,6 +89,8 @@ class GetAllQRList {
       this.otherDetails,
       this.hotelName,
       this.hotelContactNumber,
+      this.roomNumber,
+      this.parentQrId,
       this.subscriptionId,
       this.subscriptionDetails,
         this.remainingDay
@@ -117,6 +121,8 @@ class GetAllQRList {
     otherDetails = json['otherDetails'];
     hotelName = json['hotelName'];
     hotelContactNumber = json['hotelContactNumber'];
+    roomNumber = json['roomNumber']?.toString();
+    parentQrId = json['parentQrId']?.toString();
     subscriptionId = json['subscriptionId'];
     remainingDay = json['remainingDay'];
     subscriptionDetails = json['subscriptionDetails'] != null ? new SubscriptionDetails.fromJson(json['subscriptionDetails']) : null;
