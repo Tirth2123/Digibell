@@ -318,13 +318,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               });
                             },
                             child: SizedBox(
-                              height: 69.h,
                               width: 147.w,
                               child: Container(
+                                constraints: BoxConstraints(minHeight: 72.h),
                                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                                 child: Padding(
                                   padding: const EdgeInsets.all(8.0),
                                   child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Image.asset(
                                         ImageAssetPath.activateQrCode,
@@ -333,7 +334,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                       SizedBox(
                                         height: 5.sp,
                                       ),
-                                      Text("Activate QR Code", style: AppStyles.greyColor_12_w500)
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text("Activate QR Code", maxLines: 1, style: AppStyles.greyColor_12_w500),
+                                      )
                                     ],
                                   ),
                                 ),
@@ -355,12 +359,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               );
                             },
                             child: Container(
-                              height: 69.h,
+                              constraints: BoxConstraints(minHeight: 72.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
                                 child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Image.asset(
                                       ImageAssetPath.addMember,
@@ -369,7 +374,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                     SizedBox(
                                       height: 5.sp,
                                     ),
-                                    Text("Add Member", style: AppStyles.greyColor_12_w500)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text("Add Member", maxLines: 1, style: AppStyles.greyColor_12_w500),
+                                    )
                                   ],
                                 ),
                               ),
@@ -393,12 +401,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               );
                             },
                             child: Container(
-                              height: 69.h,
+                              constraints: BoxConstraints(minHeight: 72.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
                                 child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Image.asset(
                                       ImageAssetPath.callHistory,
@@ -407,7 +416,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                     SizedBox(
                                       height: 5.sp,
                                     ),
-                                    Text("Call History", style: AppStyles.greyColor_12_w500)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text("Call History", maxLines: 1, style: AppStyles.greyColor_12_w500),
+                                    )
                                   ],
                                 ),
                               ),
@@ -430,12 +442,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               });
                             },
                             child: Container(
-                              height: 69.h,
+                              constraints: BoxConstraints(minHeight: 72.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
                                 child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Image.asset(
                                       ImageAssetPath.editInformation,
@@ -444,7 +457,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                     SizedBox(
                                       height: 5.sp,
                                     ),
-                                    Text("Edit Information", style: AppStyles.greyColor_12_w500)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text("Edit Information", maxLines: 1, style: AppStyles.greyColor_12_w500),
+                                    )
                                   ],
                                 ),
                               ),
