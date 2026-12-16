@@ -1,7 +1,9 @@
+import 'package:Digibells/api_client/api_constans.dart';
 import 'package:Digibells/api_models/api_status.dart';
 import 'package:Digibells/screens/CallHistory/call_history/Repository/call_history_repository.dart';
 import 'package:Digibells/screens/CallHistory/call_history/bloc/call_history_bloc.dart';
 import 'package:Digibells/screens/CallHistory/call_history/bloc/call_history_event.dart';
+import 'package:Digibells/screens/CallHistory/call_history/model/call_history_model.dart';
 import 'package:Digibells/screens/CallHistory/call_history/model/callback_request_model.dart';
 import 'package:Digibells/widgets/loader_widget.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +44,11 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
   bool _callbacksLoading = true;
   String? _initiatingCallbackId;
 
+  List<CallData> _extraCalls = [];
+  int _callsPage = 1;
+  bool _hasMoreCalls = false;
+  bool _loadingMoreCalls = false;
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +80,26 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
   }
 
   Future<void> _refreshCallHistory() async {
+    _extraCalls.clear();
+    _callsPage = 1;
     BlocProvider.of<CallHistoryBloc>(context).add(PerformCallHistoryEvent());
+  }
+
+  Future<void> _loadMoreCalls() async {
+    if (_loadingMoreCalls || !_hasMoreCalls) return;
+    setState(() => _loadingMoreCalls = true);
+    final nextPage = _callsPage + 1;
+    final res = await _repo.get(page: nextPage, limit: 20);
+    if (!mounted) return;
+    setState(() {
+      _loadingMoreCalls = false;
+      if (res.status == ApiStatus.success) {
+        final more = res.data?.data ?? [];
+        _extraCalls.addAll(more);
+        _callsPage = nextPage;
+        _hasMoreCalls = res.data?.hasMore ?? false;
+      }
+    });
   }
 
   Future<void> _handleCallBack(CallbackRequestItem item) async {
@@ -249,13 +275,22 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
   // ── Tab 1: Recent Calls ────────────────────────────────────────────────────
   Widget _buildRecentCallsTab() {
     return BlocConsumer<CallHistoryBloc, CallHistoryState>(
-      listener: (context, state) {},
+      listener: (context, state) {
+        if (state.isCompleted) {
+          setState(() {
+            _extraCalls.clear();
+            _callsPage = 1;
+            _hasMoreCalls = state.callHistoryModel?.hasMore ?? false;
+          });
+        }
+      },
       builder: (context, state) {
         if (state.isLoading) {
           return Center(child: LoaderWidget());
         }
 
-        final calls = state.callHistoryModel?.data ?? [];
+        final baseCalls = state.callHistoryModel?.data ?? [];
+        final calls = [...baseCalls, ..._extraCalls];
         if (calls.isEmpty) {
           return RefreshIndicator(
             color: AppStyles.primary,
@@ -290,13 +325,38 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 24.h),
-            itemCount: calls.length,
+            itemCount: calls.length + (_hasMoreCalls ? 1 : 0),
             separatorBuilder: (_, __) => Divider(
               color: AppStyles.textFieldBorderColor,
               thickness: 1,
               height: 1,
             ),
             itemBuilder: (context, index) {
+              if (index == calls.length) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14.h),
+                  child: Center(
+                    child: _loadingMoreCalls
+                        ? CircularProgressIndicator(color: AppStyles.primary)
+                        : OutlinedButton(
+                            onPressed: _loadMoreCalls,
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: AppStyles.primary),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              'Show more',
+                              style: TextStyle(
+                                color: AppStyles.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                  ),
+                );
+              }
               final item = calls[index];
               final displayName = (item.callerName ?? '').trim().isEmpty
                   ? 'Unknown'
@@ -334,17 +394,46 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
                 child: ListTile(
                   contentPadding:
                       EdgeInsets.symmetric(horizontal: 4.w, vertical: 6.h),
-                  leading: CircleAvatar(
-                    radius: 23,
-                    backgroundColor: AppStyles.circle,
-                    child: Text(
-                      capitalizeFirstLetter(displayName),
-                      style: AppStyles.black_17_w600.copyWith(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 17.sp,
-                      ),
-                    ),
-                  ),
+                  leading: (item.visitorPhoto != null && item.visitorPhoto!.isNotEmpty)
+                      ? GestureDetector(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (_) => Dialog(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.network(
+                                      '${APIConstants.imageUrl}${item.visitorPhoto}',
+                                      fit: BoxFit.contain,
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Close'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          child: CircleAvatar(
+                            radius: 23,
+                            backgroundImage: NetworkImage(
+                              '${APIConstants.imageUrl}${item.visitorPhoto}',
+                            ),
+                          ),
+                        )
+                      : CircleAvatar(
+                          radius: 23,
+                          backgroundColor: AppStyles.circle,
+                          child: Text(
+                            capitalizeFirstLetter(displayName),
+                            style: AppStyles.black_17_w600.copyWith(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 17.sp,
+                            ),
+                          ),
+                        ),
                   title: Row(
                     children: [
                       Expanded(
@@ -564,19 +653,48 @@ class _CallHistoryScreenState extends State<CallHistoryScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: item.canCallBack
-                          ? AppStyles.primary.withValues(alpha: 0.12)
-                          : Colors.grey.shade100,
-                      child: Icon(
-                        Icons.phone_callback_rounded,
-                        color: item.canCallBack
-                            ? AppStyles.primary
-                            : Colors.grey.shade500,
-                        size: 19.sp,
-                      ),
-                    ),
+                    (item.visitorPhoto != null && item.visitorPhoto!.isNotEmpty)
+                        ? GestureDetector(
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => Dialog(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Image.network(
+                                        '${APIConstants.imageUrl}${item.visitorPhoto}',
+                                        fit: BoxFit.contain,
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        child: const Text('Close'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                            child: CircleAvatar(
+                              radius: 20,
+                              backgroundImage: NetworkImage(
+                                '${APIConstants.imageUrl}${item.visitorPhoto}',
+                              ),
+                            ),
+                          )
+                        : CircleAvatar(
+                            radius: 20,
+                            backgroundColor: item.canCallBack
+                                ? AppStyles.primary.withValues(alpha: 0.12)
+                                : Colors.grey.shade100,
+                            child: Icon(
+                              Icons.phone_callback_rounded,
+                              color: item.canCallBack
+                                  ? AppStyles.primary
+                                  : Colors.grey.shade500,
+                              size: 19.sp,
+                            ),
+                          ),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Wrap(

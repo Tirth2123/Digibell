@@ -312,6 +312,30 @@ class _SavedAddressScreenState extends State<SavedAddressScreen> {
                                     itemCount: state.getAllAddressModel?.data?.length ?? 0,
                                   ),
                             Visibility(visible: state.isLoading || defaultState.isLoading || deleteState.isLoading, child: LoaderWidget()),
+                            if (widget.fromDrawer == true && (state.getAllAddressModel?.data?.isNotEmpty ?? false))
+                              Positioned(
+                                left: 18.w,
+                                right: 18.w,
+                                bottom: 18.h,
+                                child: SizedBox(
+                                  height: 48.h,
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.pop(context, true);
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppStyles.primary,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Continue',
+                                      style: AppStyles.white_16_w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       );

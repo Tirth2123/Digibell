@@ -1,4 +1,8 @@
+import 'package:Digibells/api_models/api_status.dart';
 import 'package:Digibells/screens/NotificationScreen/accept_invite/bloc/accept_invite_bloc.dart';
+import 'package:Digibells/screens/NotificationScreen/get_notification/Repository/get_notification_repository.dart';
+import 'package:Digibells/screens/NotificationScreen/get_notification/model/get_notification_model.dart' as notif_model;
+import 'package:get_it/get_it.dart';
 import 'package:Digibells/screens/NotificationScreen/accept_invite/bloc/accept_invite_event.dart';
 import 'package:Digibells/screens/NotificationScreen/decline_invite/bloc/decline_invite_bloc.dart';
 import 'package:Digibells/screens/NotificationScreen/decline_invite/bloc/decline_invite_event.dart';
@@ -44,6 +48,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
   //bool _showButtons = true;
 
   BehaviorSubject<int> notificationCount = BehaviorSubject<int>.seeded(0);
+  final _notifRepo = GetIt.I<GetNotificationsRepository>();
+  final List<notif_model.Data> _extraNotifications = [];
+  int _notifPage = 1;
+  bool _hasMoreNotifications = false;
+  bool _loadingMoreNotifications = false;
+
+  Future<void> _loadMoreNotifications() async {
+    if (_loadingMoreNotifications || !_hasMoreNotifications) return;
+    setState(() => _loadingMoreNotifications = true);
+    final nextPage = _notifPage + 1;
+    final res = await _notifRepo.get(page: nextPage, limit: 20);
+    if (!mounted) return;
+    setState(() {
+      _loadingMoreNotifications = false;
+      if (res.status == ApiStatus.success) {
+        _extraNotifications.addAll(res.data?.data ?? []);
+        _notifPage = nextPage;
+        _hasMoreNotifications = res.data?.hasMore ?? false;
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -125,6 +150,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
         listener: (context, state) {
           if (state.isCompleted) {
             notificationCount.add(state.getNotificationsModel?.notificationCount ?? 0);
+            _extraNotifications.clear();
+            _notifPage = 1;
+            _hasMoreNotifications = state.getNotificationsModel?.hasMore ?? false;
             
             if(notificationCount.value != 0){
               BlocProvider.of<ReadNotificationBloc>(context).add(
@@ -177,17 +205,49 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                   ),
                                 )
                                     : ListView.separated(
-                                  itemCount: state.getNotificationsModel?.data?.length ?? 0,
+                                  itemCount: (state.getNotificationsModel?.data?.length ?? 0) +
+                                      _extraNotifications.length +
+                                      (_hasMoreNotifications ? 1 : 0),
                                   itemBuilder: (context, index) {
-                                    logger.w(state.getNotificationsModel?.data?[index].senderDetails?.userImage);
+                                    final allNotifs = [
+                                      ...?state.getNotificationsModel?.data,
+                                      ..._extraNotifications,
+                                    ];
+                                    if (index == allNotifs.length) {
+                                      return Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        child: Center(
+                                          child: _loadingMoreNotifications
+                                              ? CircularProgressIndicator(color: AppStyles.primary)
+                                              : OutlinedButton(
+                                                  onPressed: _loadMoreNotifications,
+                                                  style: OutlinedButton.styleFrom(
+                                                    side: BorderSide(color: AppStyles.primary),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(10),
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'Show more',
+                                                    style: TextStyle(
+                                                      color: AppStyles.primary,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                        ),
+                                      );
+                                    }
+                                    final notif = allNotifs[index];
+                                    logger.w(notif.senderDetails?.userImage);
                                     return Padding(
                                       padding: EdgeInsets.only(bottom: 10.h, top: 10.h),
                                       child: Column(
                                         children: [
                                           Row(
                                             children: [
-                                              state.getNotificationsModel?.data?[index].senderDetails?.userImage != '' &&
-                                                  state.getNotificationsModel?.data?[index].senderDetails?.userImage != null
+                                              notif.senderDetails?.userImage != '' &&
+                                                  notif.senderDetails?.userImage != null
                                                   ? ClipRRect(
                                                 borderRadius: BorderRadius.circular(22.w),
                                                 child: CachedNetworkImage(
@@ -201,7 +261,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                     ),
                                                   ),
                                                   imageUrl:
-                                                  '${APIConstants.imageUrl}${state.getNotificationsModel?.data?[index].senderDetails?.userImage}',
+                                                  '${APIConstants.imageUrl}${notif.senderDetails?.userImage}',
                                                 ),
                                               )
                                                   : CircleAvatar(
@@ -217,7 +277,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                       children: [
                                                         Flexible(
                                                           child: Text(
-                                                            state.getNotificationsModel?.data?[index].senderDetails?.name ?? 'Unknown',
+                                                            notif.senderDetails?.name ?? 'Unknown',
                                                             style: AppStyles.black_17_w600.copyWith(
                                                               fontSize: 15.sp,
                                                               fontWeight: FontWeight.w600,
@@ -227,7 +287,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                         SizedBox(width: 12.w),
                                                         Flexible(
                                                           child: Text(
-                                                            "${getTimeDifference(state.getNotificationsModel?.data?[index].createdAt ?? '')}",
+                                                            "${getTimeDifference(notif.createdAt ?? '')}",
                                                             overflow: TextOverflow.ellipsis,
                                                             style: AppStyles.hintText_15_w400.copyWith(fontSize: 15.sp, fontWeight: FontWeight.w500),
                                                           ),
@@ -236,7 +296,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                     ),
                                                     SizedBox(height: 6.h),
                                                     Text(
-                                                      state.getNotificationsModel?.data?[index].message ?? '',
+                                                      notif.message ?? '',
                                                       maxLines: 3,
                                                       overflow: TextOverflow.ellipsis,
                                                       style: AppStyles.hintText_15_w400.copyWith(fontSize: 15.sp),
@@ -248,9 +308,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                           ),
                                           SizedBox(height: 10.h),
                                           Visibility(
-                                            visible: state.getNotificationsModel?.data?[index].memberDetails != null &&
-                                                !(state.getNotificationsModel?.data?[index].memberDetails?.isRejectInvitation ?? false) &&
-                                                !(state.getNotificationsModel?.data?[index].memberDetails?.isAcceptInvitation ?? false),
+                                            visible: notif.memberDetails != null &&
+                                                !(notif.memberDetails?.isRejectInvitation ?? false) &&
+                                                !(notif.memberDetails?.isAcceptInvitation ?? false),
                                             child: Row(
                                               mainAxisAlignment: MainAxisAlignment.end,
                                               children: [
@@ -259,7 +319,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                   height: 35.h,
                                                   child: ElevatedButton(
                                                     onPressed: () {
-                                                      acceptInvite(state.getNotificationsModel?.data?[index].memberId);
+                                                      acceptInvite(notif.memberId);
                                                     },
                                                     style: ElevatedButton.styleFrom(
                                                       backgroundColor: AppStyles.primary,
@@ -277,7 +337,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                   height: 35.h,
                                                   child: ElevatedButton(
                                                     onPressed: () {
-                                                      declineInvite(state.getNotificationsModel?.data?[index].memberId);
+                                                      declineInvite(notif.memberId);
                                                     },
                                                     style: ElevatedButton.styleFrom(
                                                       backgroundColor: AppStyles.secondaryPrimaryColor,

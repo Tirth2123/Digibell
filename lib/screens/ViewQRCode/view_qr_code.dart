@@ -52,6 +52,7 @@ class _ViewQRCodeScreenState extends State<ViewQRCodeScreen> {
   String qrText = "Scan QR code to call Owner";
   String address = "";
   bool addressEmpty = true;
+  bool _pendingCheckoutAfterAddress = false;
 
   /// RazorPay
   Razorpay? razorpay;
@@ -139,9 +140,20 @@ class _ViewQRCodeScreenState extends State<ViewQRCodeScreen> {
               ),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop();
-                Navigator.pushNamed(context, AppScreens.savedAddress, arguments: {'fromShopping': false, 'fromDrawer': false});
+                final result = await Navigator.pushNamed(
+                  context,
+                  AppScreens.savedAddress,
+                  arguments: {'fromShopping': false, 'fromDrawer': true},
+                );
+                if (!mounted) return;
+                if (result == true) {
+                  _pendingCheckoutAfterAddress = true;
+                }
+                BlocProvider.of<GetAddressScreenBloc>(context).add(
+                  PerformGetAddressScreenEvent(),
+                );
               },
               child: Text(
                 'Add',
@@ -238,10 +250,25 @@ class _ViewQRCodeScreenState extends State<ViewQRCodeScreen> {
           return BlocConsumer<GetAddressScreenBloc, GetAddressScreenState>(
             listener: (context, state) {
               if (state.isCompleted) {
-                addressEmpty = state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).length == 0 ? true : false;
-                if (addressEmpty == false)
+                final allAddresses = state.getAllAddressModel?.data ?? [];
+                final defaultAddresses =
+                    allAddresses.where((items) => items.isDefaultAddress == true).toList();
+                final chosen = defaultAddresses.isNotEmpty
+                    ? defaultAddresses.first
+                    : (allAddresses.isNotEmpty ? allAddresses.first : null);
+                addressEmpty = chosen == null;
+                if (chosen != null) {
                   address =
-                      "${state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).first.house}, ${state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).first.landmark}, ${state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).first.area}, ${state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).first.city}, ${state.getAllAddressModel?.data?.where((items) => items.isDefaultAddress == true).first.pinCode}";
+                      "${chosen.house}, ${chosen.landmark}, ${chosen.area}, ${chosen.city}, ${chosen.pinCode}";
+                }
+                if (_pendingCheckoutAfterAddress) {
+                  _pendingCheckoutAfterAddress = false;
+                  if (!addressEmpty) {
+                    openCheckout(100);
+                  } else {
+                    AlertUtils.showToast("Please add a delivery address to continue.");
+                  }
+                }
               }
             },
             builder: (context, state) {

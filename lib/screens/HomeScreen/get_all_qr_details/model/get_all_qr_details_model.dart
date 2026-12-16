@@ -61,8 +61,16 @@ class GetAllQRList {
   String? roomNumber;
   String? parentQrId;
   int? remainingDay;
+  bool? isExpired;
   String? subscriptionId;
   SubscriptionDetails? subscriptionDetails;
+
+  bool get expired {
+    if (isExpired == true) return true;
+    final exp = DateTime.tryParse(validUpto ?? '');
+    if (exp != null && exp.isBefore(DateTime.now())) return true;
+    return false;
+  }
 
   GetAllQRList(
       {this.sId,
@@ -93,7 +101,8 @@ class GetAllQRList {
       this.parentQrId,
       this.subscriptionId,
       this.subscriptionDetails,
-        this.remainingDay
+        this.remainingDay,
+        this.isExpired
       });
 
   GetAllQRList.fromJson(Map<String, dynamic> json) {
@@ -125,6 +134,7 @@ class GetAllQRList {
     parentQrId = json['parentQrId']?.toString();
     subscriptionId = json['subscriptionId'];
     remainingDay = json['remainingDay'];
+    isExpired = json['isExpired'];
     subscriptionDetails = json['subscriptionDetails'] != null ? new SubscriptionDetails.fromJson(json['subscriptionDetails']) : null;
   }
 
@@ -158,6 +168,7 @@ class GetAllQRList {
     data['hotelContactNumber'] = this.hotelContactNumber;
     data['subscriptionId'] = this.subscriptionId;
     data['remainingDay'] = this.remainingDay;
+    data['isExpired'] = this.isExpired;
     if (this.subscriptionDetails != null) {
       data['subscriptionDetails'] = this.subscriptionDetails!.toJson();
     }

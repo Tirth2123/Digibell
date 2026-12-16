@@ -11,9 +11,9 @@ class CallHistoryRepositoryImpl extends CallHistoryRepository {
   final _dio = GetIt.I<Dio>();
 
   @override
-  Future<ApiResponse<CallHistoryModel>> get() async {
+  Future<ApiResponse<CallHistoryModel>> get({int page = 1, int limit = 20}) async {
     try {
-      final response = await _dio.get(APIConstants.callHistory);
+      final response = await _dio.get('${APIConstants.callHistory}?page=$page&limit=$limit');
       final newResponse = CallHistoryModel.fromJson(response.data);
       return ApiResponse.success(data: newResponse);
     } on DioError catch (error) {

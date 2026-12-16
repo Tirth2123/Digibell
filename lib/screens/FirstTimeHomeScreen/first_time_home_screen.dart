@@ -119,7 +119,7 @@ class _FirstTimeHomeScreenState extends State<FirstTimeHomeScreen> with TickerPr
       case 0:
         return const HomeScreen();
       case 1:
-        return const ProductListScreen();
+        return ProductListScreen.create();
       case 2:
         return SubscriptionScreen(
           update: false,
@@ -222,24 +222,7 @@ class _FirstTimeHomeScreenState extends State<FirstTimeHomeScreen> with TickerPr
                         style: AppStyles.black_24_w300,
                       ),
                       centerTitle: true,
-                      leading: Builder(
-                        builder: (BuildContext context) {
-                          return IconButton(
-                            icon: const Icon(
-                              Icons.menu,
-                              color: Colors.black87,
-                            ),
-                            onPressed: () {
-                              if (prefs?.getBool(AppConstants.guestLogin) == true) {
-                                AlertUtils.showGuestUserDialog(context);
-                              } else {
-                                Scaffold.of(context).openDrawer();
-                              }
-                            },
-                            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-                          );
-                        },
-                      ),
+                      automaticallyImplyLeading: false,
                       actions: [
                         Stack(
                           children: [
@@ -285,118 +268,6 @@ class _FirstTimeHomeScreenState extends State<FirstTimeHomeScreen> with TickerPr
                           ],
                         )
                       ],
-                    ),
-
-                    //******************** Drawer
-                    drawer: Drawer(
-                      backgroundColor: AppStyles.primary,
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 20.w, top: 50.h, right: 20.w),
-                        child: ListView(
-                          // padding: EdgeInsets.zero,
-                          children: <Widget>[
-                            Container(
-                              color: AppStyles.primary,
-                              padding: EdgeInsets.only(
-                                left: 20.w,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(height: 20.0),
-                                  Text(
-                                    'Hi ${firstName}!',
-                                    style: AppStyles.white_24_w400.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w500),
-                                  ),
-                                  SizedBox(height: 20.0),
-                                ],
-                              ),
-                            ),
-                            // ListTile(
-                            //   leading:
-                            //       SvgPicture.asset(ImageAssetPath.favouriteMemberSvg),
-                            //   title: Text(
-                            //     'Favourite Member',
-                            //     style: AppStyles.white_15_w500,
-                            //   ),
-                            //   trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                            //   onTap: () {
-                            //     Navigator.pushNamed(
-                            //       context,
-                            //       AppScreens.favouriteMemberScreen,
-                            //     );
-                            //   },
-                            // ),
-                            ListTile(
-                              leading: SvgPicture.asset(ImageAssetPath.orderHistorySvg),
-                              title: Text(
-                                'Sticker Order History',
-                                style: AppStyles.white_15_w500,
-                              ),
-                              trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                              onTap: () {
-                                Navigator.pop(context);
-                                Navigator.pushNamed(
-                                  context,
-                                  AppScreens.stickerOrderHistoryScreen,
-                                );
-                              },
-                            ),
-                            ListTile(
-                              leading: SvgPicture.asset(ImageAssetPath.orderHistorySvg),
-                              title: Text(
-                                'Order History',
-                                style: AppStyles.white_15_w500,
-                              ),
-                              trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                              onTap: () {
-                                Navigator.pop(context);
-                                Navigator.pushNamed(context, AppScreens.orderHistoryScreen, arguments: {'fromDrawer': true});
-                              },
-                            ),
-                            ListTile(
-                              leading: SvgPicture.asset(ImageAssetPath.addAddressesSvg),
-                              title: Text(
-                                'Saved Address',
-                                style: AppStyles.white_15_w500,
-                              ),
-                              trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                              onTap: () {
-                                Navigator.pop(context);
-                                Navigator.pushNamed(context, AppScreens.savedAddress, arguments: {'fromShopping': false, 'fromDrawer': true});
-                              },
-                            ),
-                            ListTile(
-                              leading: SvgPicture.asset(ImageAssetPath.shopFromAmazonSvg),
-                              title: Text(
-                                'Shop from Digibells',
-                                style: AppStyles.white_15_w500,
-                              ),
-                              trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                              onTap: () {
-                                Navigator.pop(context);
-                                StreamUtil.bottomNavigationIndex.add(1);
-                              },
-                            ),
-                            ListTile(
-                              leading: SvgPicture.asset(ImageAssetPath.shareDigiBellSvg),
-                              title: Text(
-                                'Share DigiBells',
-                                style: AppStyles.white_15_w500,
-                              ),
-                              trailing: SvgPicture.asset(ImageAssetPath.drawerArrowSvg),
-                              onTap: () {
-                                Navigator.pop(context);
-                                Share.share(
-                                  Platform.isAndroid ? APIConstants.shareAndroid : APIConstants.shareIos,
-                                  //subject: 'Flutter Tutorial',
-                                  subject: 'Share DigiBells',
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
 
                     //*********************  bottomNavigationBar

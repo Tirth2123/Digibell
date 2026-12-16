@@ -126,6 +126,7 @@ class LocalNotificationService {
             'token': jsonObject['token'],
             'channelName': jsonObject['channelName'],
             'callerId': jsonObject['callerId'],
+            'visitorPhoto': jsonObject['visitorPhoto'],
           },
         );
       } catch (e) {

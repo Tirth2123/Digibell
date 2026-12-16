@@ -23,6 +23,7 @@ class CallbackRequestItem {
   String? roomNumber;
   String? hotelName;
   String? callerName;
+  String? visitorPhoto;
   String? status; // pending, initiating, completed, failed, expired
   String? expiresAt;
   String? createdAt;
@@ -35,6 +36,7 @@ class CallbackRequestItem {
     this.roomNumber,
     this.hotelName,
     this.callerName,
+    this.visitorPhoto,
     this.status,
     this.expiresAt,
     this.createdAt,
@@ -48,6 +50,7 @@ class CallbackRequestItem {
     roomNumber = json['roomNumber']?.toString();
     hotelName = json['hotelName']?.toString();
     callerName = json['callerName']?.toString();
+    visitorPhoto = json['visitorPhoto']?.toString();
     status = json['status']?.toString();
     expiresAt = json['expiresAt']?.toString();
     createdAt = json['createdAt']?.toString();

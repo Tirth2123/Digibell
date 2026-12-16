@@ -76,6 +76,25 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           "Product Details",
           style: AppStyles.black_24_w300,
         ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              if (prefs?.getBool(AppConstants.guestLogin) == true) {
+                AlertUtils.showGuestUserDialog(context);
+              } else {
+                Navigator.pushNamed(
+                  context,
+                  AppScreens.shoppingCartScreen,
+                  arguments: {'voucherCode': '', 'discount': 0},
+                );
+              }
+            },
+            icon: const Icon(
+              Icons.shopping_cart_outlined,
+              color: AppStyles.black,
+            ),
+          ),
+        ],
       ),
       body: BlocConsumer<ProductDetailsBloc, ProductDetailsState>(
         listener: (context, state) async {

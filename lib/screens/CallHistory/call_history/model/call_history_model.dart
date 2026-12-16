@@ -4,14 +4,18 @@ class CallHistoryModel {
   String? error;
   String? message;
   List<CallData>? data;
+  bool? hasMore;
+  int? page;
 
-  CallHistoryModel({this.status, this.success, this.error, this.message, this.data});
+  CallHistoryModel({this.status, this.success, this.error, this.message, this.data, this.hasMore, this.page});
 
   CallHistoryModel.fromJson(Map<String, dynamic> json) {
     status = json['status'];
     success = json['success'];
     error = json['error'];
     message = json['message'];
+    hasMore = json['hasMore'];
+    page = json['page'];
     if (json['data'] != null) {
       data = <CallData>[];
       json['data'].forEach((v) {
@@ -41,6 +45,7 @@ class CallData {
   String? roomNumber;
   String? callAction;
   String? channel;
+  String? visitorPhoto;
   bool? active;
   bool? deleted;
   String? createdAt;
@@ -57,6 +62,7 @@ class CallData {
       this.roomNumber,
       this.callAction,
       this.channel,
+      this.visitorPhoto,
       this.active,
       this.deleted,
       this.createdAt,
@@ -73,6 +79,7 @@ class CallData {
     roomNumber = json['roomNumber'];
     callAction = json['callAction'];
     channel = json['channel'];
+    visitorPhoto = json['visitorPhoto'];
     active = json['active'];
     deleted = json['deleted'];
     createdAt = json['createdAt'];

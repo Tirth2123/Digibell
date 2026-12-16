@@ -2,6 +2,9 @@ class APIConstants {
   // static const baseUrl = 'http://52.66.209.70:3050/api/';
   static const imageUrl = 'https://digibells-assets.s3.ap-south-1.amazonaws.com/';
 
+  // Local URLs (via adb reverse):
+  // static const baseUrl = 'http://localhost:7500/api';
+  // static const socket = 'http://localhost:7500';
   // Production URLs:
   static const baseUrl = 'https://server.digibellstechnologies.com/api';
   static const socket = 'https://server.digibellstechnologies.com';

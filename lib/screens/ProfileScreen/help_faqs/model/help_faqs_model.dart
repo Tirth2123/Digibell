@@ -12,51 +12,66 @@ class HelpFaqsModel {
     if (json['data'] != null) {
       data = <Data>[];
       json['data'].forEach((v) {
-        data!.add(new Data.fromJson(v));
+        data!.add(Data.fromJson(v));
       });
     }
     statusCode = json['status_code'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['success'] = this.success;
-    data['error'] = this.error;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['success'] = success;
+    data['error'] = error;
     if (this.data != null) {
       data['data'] = this.data!.map((v) => v.toJson()).toList();
     }
-    data['status_code'] = this.statusCode;
+    data['status_code'] = statusCode;
     return data;
   }
 }
 
 class Data {
-  int? id;
+  dynamic id;
   String? question;
   String? answer;
+  String? category;
+  int? displayOrder;
   String? createdAt;
   String? updatedAt;
   bool? isExpanded;
 
-  Data({this.id, this.question, this.answer, this.createdAt, this.updatedAt, this.isExpanded});
+  Data({
+    this.id,
+    this.question,
+    this.answer,
+    this.category,
+    this.displayOrder,
+    this.createdAt,
+    this.updatedAt,
+    this.isExpanded,
+  });
 
   Data.fromJson(Map<String, dynamic> json) {
     isExpanded = json['isExpanded'];
-    id = json['id'];
+    id = json['_id'] ?? json['id'];
     question = json['question'];
     answer = json['answer'];
-    createdAt = json['created_at'];
-    updatedAt = json['updated_at'];
+    category = json['category'] ?? 'General';
+    displayOrder = json['displayOrder'];
+    createdAt = json['created_at'] ?? json['createdAt'];
+    updatedAt = json['updated_at'] ?? json['updatedAt'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['isExpanded'] = this.isExpanded;
-    data['id'] = this.id;
-    data['question'] = this.question;
-    data['answer'] = this.answer;
-    data['created_at'] = this.createdAt;
-    data['updated_at'] = this.updatedAt;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['isExpanded'] = isExpanded;
+    data['id'] = id;
+    data['question'] = question;
+    data['answer'] = answer;
+    data['category'] = category;
+    data['displayOrder'] = displayOrder;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
     return data;
   }
 }

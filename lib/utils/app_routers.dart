@@ -198,6 +198,7 @@ class AppRouter {
             channelName: arguments['channelName'],
             callerId: arguments['callerId'],
             members: arguments['members'],
+            visitorPhoto: arguments['visitorPhoto']?.toString(),
           ),
         );
       case AppScreens.audioCallScreen:
@@ -239,12 +240,12 @@ class AppRouter {
           ProductDetailsScreen(id: argument['id']),
         );
       case AppScreens.shoppingCartScreen:
-        final argument = settings.arguments as Map<String, dynamic>;
+        final argument = (settings.arguments as Map<String, dynamic>?) ?? {};
         return _buildRoute(
           settings,
           ShoppingCartScreen.create(
-            argument['discount'],
-            argument['voucherCode'],
+            argument['discount'] ?? 0,
+            argument['voucherCode'] ?? '',
           ),
         );
       default:

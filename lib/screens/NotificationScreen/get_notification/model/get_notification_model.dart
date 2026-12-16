@@ -5,6 +5,8 @@ class GetNotificationsModel {
   String? error;
   List<Data>? data;
   int? notificationCount;
+  bool? hasMore;
+  int? page;
 
 
   GetNotificationsModel({this.status, this.success, this.message, this.error, this.data, this.notificationCount});
@@ -15,6 +17,8 @@ class GetNotificationsModel {
     message = json['message'];
     error = json['error'];
     notificationCount = json['notificationCount'];
+    hasMore = json['hasMore'];
+    page = json['page'];
     if (json['data'] != null) {
       data = <Data>[];
       json['data'].forEach((v) {

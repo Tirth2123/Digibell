@@ -48,10 +48,12 @@ class AddQrCodeDetails extends StatefulWidget {
 
 class _AddQrCodeDetailsState extends State<AddQrCodeDetails> with SingleTickerProviderStateMixin {
   bool isSelect = true;
+  late bool _categorySelected;
   late TabController _tabController;
 
   @override
   void initState() {
+    _categorySelected = widget.isUpdate == true;
     _tabController = TabController(
       length: 3,
       vsync: this,
@@ -103,6 +105,112 @@ class _AddQrCodeDetailsState extends State<AddQrCodeDetails> with SingleTickerPr
 
   TextEditingController hotelContactController = TextEditingController();
   FocusNode hotelContactFocusNode = FocusNode();
+
+  Widget _buildCategorySelector() {
+    final categories = [
+      {
+        'index': 0,
+        'title': 'Home — Video Doorbell',
+        'subtitle': 'Smart video & audio doorbell for your home or flat',
+        'icon': Icons.home_outlined,
+      },
+      {
+        'index': 1,
+        'title': 'Hotel — Reception & Rooms',
+        'subtitle': 'Reception, room service & multi-room QR codes',
+        'icon': Icons.hotel_outlined,
+      },
+      {
+        'index': 2,
+        'title': 'Car — QR Parking Sticker',
+        'subtitle': 'Parking alerts & masked calling for your vehicle',
+        'icon': Icons.directions_car_outlined,
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Select QR Category',
+          style: AppStyles.black_17_w600.copyWith(fontSize: 20.sp),
+        ),
+        SizedBox(height: 6.h),
+        Text(
+          'Choose where you will place this QR code before entering details.',
+          style: AppStyles.greyColor_12_w500.copyWith(fontSize: 13.sp),
+        ),
+        SizedBox(height: 24.h),
+        ...categories.map((cat) {
+          final idx = cat['index'] as int;
+          final isCurrent = _tabController.index == idx;
+          return GestureDetector(
+            onTap: () {
+              clearCTRL();
+              setState(() {
+                _tabController.index = idx;
+                _categorySelected = true;
+              });
+            },
+            child: Container(
+              margin: EdgeInsets.only(bottom: 16.h),
+              padding: EdgeInsets.all(18.w),
+              decoration: BoxDecoration(
+                color: isCurrent ? const Color(0xFFF0F7F5) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isCurrent ? AppStyles.primary : AppStyles.bordercolor,
+                  width: isCurrent ? 1.8 : 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: AppStyles.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      cat['icon'] as IconData,
+                      color: AppStyles.primary,
+                      size: 28.sp,
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          cat['title'] as String,
+                          style: AppStyles.black_17_w600.copyWith(fontSize: 16.sp),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          cat['subtitle'] as String,
+                          style: AppStyles.greyColor_12_w500.copyWith(fontSize: 12.sp),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward_ios, size: 16.sp, color: AppStyles.primary),
+                ],
+              ),
+            ),
+          );
+        }),
+        SizedBox(height: 40.h),
+      ],
+    );
+  }
 
   clearCTRL() {
     if (widget.firstQR != true) {
@@ -199,11 +307,32 @@ class _AddQrCodeDetailsState extends State<AddQrCodeDetails> with SingleTickerPr
                           ),
                           child: Padding(
                             padding: EdgeInsets.only(top: 50.h, left: 30.w, right: 30.w),
-                            child: Column(
+                            child: !_categorySelected
+                                ? _buildCategorySelector()
+                                : Column(
                               mainAxisAlignment: MainAxisAlignment.start,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text("Type", style: AppStyles.textFieldText_15_w500),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text("Type", style: AppStyles.textFieldText_15_w500),
+                                    if (!widget.isUpdate)
+                                      TextButton(
+                                        onPressed: () {
+                                          setState(() => _categorySelected = false);
+                                        },
+                                        child: Text(
+                                          'Change Category',
+                                          style: TextStyle(
+                                            color: AppStyles.primary,
+                                            fontSize: 13.sp,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                                 SizedBox(
                                   height: 10.h,
                                 ),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:share_plus/share_plus.dart';
 import 'package:Digibells/screens/ProfileScreen/contact_us/bloc/contact_us_bloc.dart';
 import 'package:Digibells/screens/ProfileScreen/contact_us/bloc/contact_us_event.dart';
 import 'package:Digibells/screens/ProfileScreen/contact_us/bloc/contact_us_state.dart';
@@ -62,6 +63,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool isSelect = false;
+  bool allowCalling = true;
   DateTime? dob;
   DateTime currentDate = DateTime.now();
 
@@ -98,6 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     dateController.text = prefs?.getString(AppConstants.userDOB) ?? '';
     apiImg = prefs?.getString(AppConstants.profilePicture) ?? '';
     isSelect = prefs?.getBool(AppConstants.allowNotification) ?? false;
+    allowCalling = prefs?.getBool('allowCalling') ?? true;
     super.initState();
   }
 
@@ -124,6 +127,95 @@ class _ProfileScreenState extends State<ProfileScreen> {
   FocusNode contactUsDescriptionFocusNode = FocusNode();
   bool contactUsDescriptionValidate = false;
   bool contactUsEmptyDescriptionValidate = false;
+
+  Future<void> _showMyContactQueriesDialog(BuildContext context) async {
+    final token = prefs?.getString(AppConstants.token) ?? '';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('My Contact Queries', style: AppStyles.black_17_w600.copyWith(fontSize: 18.sp)),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 320.h,
+          child: FutureBuilder<D.Response>(
+            future: D.Dio().get(
+              '${APIConstants.baseUrl}/contactus/my/v1',
+              options: D.Options(headers: {'Authorization': token}),
+            ),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('Failed to load queries'));
+              }
+              final List list = (snapshot.data?.data?['data'] as List?) ?? [];
+              if (list.isEmpty) {
+                return const Center(child: Text('No queries submitted yet.'));
+              }
+              return ListView.separated(
+                itemCount: list.length,
+                separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (_, i) {
+                  final q = list[i] as Map<String, dynamic>;
+                  final st = q['status']?.toString() ?? 'Pending';
+                  final reply = q['adminReply']?.toString() ?? '';
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Status: $st',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12.sp,
+                                color: st == 'Resolved'
+                                    ? Colors.green.shade700
+                                    : st == 'In Progress'
+                                        ? Colors.orange.shade700
+                                        : Colors.grey.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(q['message']?.toString() ?? '', style: TextStyle(fontSize: 13.sp)),
+                        if (reply.isNotEmpty) ...[
+                          SizedBox(height: 6.h),
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(8.w),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0F7F5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Admin Reply: $reply',
+                              style: TextStyle(fontSize: 12.sp, color: AppStyles.primary),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Close', style: TextStyle(color: AppStyles.primary)),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showLogoutConfirmationDialog(BuildContext context) {
     showDialog(
@@ -265,35 +357,222 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget contactUsBottomSheet(context) {
-    return BlocConsumer<ContactUsBloc, ContactUsState>(
-      listener: (context, contactState) {
-        if (contactState.isCompleted) {
-          contactUsDescriptionController.clear();
-          contactUsPhoneController.clear();
-          contactUsNameController.clear();
-          Navigator.pop(context);
-          AlertUtils.showToast("Message send successfully.");
+    int selectedTab = 0; // 0 = Submit, 1 = My Inquiries
+    List<dynamic> myQueries = [];
+    bool loadingQueries = false;
+    bool fetchedOnce = false;
+
+    Future<void> fetchMyQueries(void Function(void Function()) setModalState) async {
+      setModalState(() => loadingQueries = true);
+      try {
+        final token = prefs?.getString(AppConstants.token) ?? '';
+        final resp = await D.Dio().get(
+          '${APIConstants.baseUrl}/contactus/my/v1',
+          options: D.Options(headers: {'Authorization': token}),
+        );
+        if (resp.statusCode == 200 && resp.data?['data'] is List) {
+          myQueries = resp.data['data'] as List<dynamic>;
         }
-      },
-      builder: (context, contactState) {
-        return SingleChildScrollView(
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppStyles.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(50),
-                topRight: Radius.circular(50),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: 40.h, left: 25.w, right: 25.w, bottom: 40.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      } catch (_) {}
+      setModalState(() {
+        loadingQueries = false;
+        fetchedOnce = true;
+      });
+    }
+
+    return StatefulBuilder(
+      builder: (context, setModalState) {
+        if (selectedTab == 1 && !fetchedOnce && !loadingQueries) {
+          Future.microtask(() => fetchMyQueries(setModalState));
+        }
+
+        return BlocConsumer<ContactUsBloc, ContactUsState>(
+          listener: (context, contactState) {
+            if (contactState.isCompleted) {
+              contactUsDescriptionController.clear();
+              contactUsPhoneController.clear();
+              contactUsNameController.clear();
+              AlertUtils.showToast("Message sent successfully.");
+              setModalState(() {
+                selectedTab = 1;
+                fetchedOnce = false;
+              });
+              fetchMyQueries(setModalState);
+            }
+          },
+          builder: (context, contactState) {
+            return SingleChildScrollView(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppStyles.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(50),
+                    topRight: Radius.circular(50),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: 28.h, left: 25.w, right: 25.w, bottom: 32.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setModalState(() => selectedTab = 0),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(vertical: 10.h),
+                                    decoration: BoxDecoration(
+                                      color: selectedTab == 0 ? AppStyles.primary : const Color(0xFFF3F4F6),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'Submit Inquiry',
+                                        style: TextStyle(
+                                          color: selectedTab == 0 ? Colors.white : AppStyles.black,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.sp,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setModalState(() => selectedTab = 1);
+                                    fetchMyQueries(setModalState);
+                                  },
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(vertical: 10.h),
+                                    decoration: BoxDecoration(
+                                      color: selectedTab == 1 ? AppStyles.primary : const Color(0xFFF3F4F6),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'My Inquiries',
+                                        style: TextStyle(
+                                          color: selectedTab == 1 ? Colors.white : AppStyles.black,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.sp,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 20.h),
+                          if (selectedTab == 1) ...[
+                            if (loadingQueries)
+                              const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else if (myQueries.isEmpty)
+                              Center(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 30.h),
+                                  child: Text(
+                                    'No inquiries submitted yet.',
+                                    style: AppStyles.greyColor_12_w500.copyWith(fontSize: 14.sp),
+                                  ),
+                                ),
+                              )
+                            else
+                              ListView.separated(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: myQueries.length,
+                                separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                                itemBuilder: (_, idx) {
+                                  final q = myQueries[idx] as Map<String, dynamic>;
+                                  final st = (q['status'] ?? 'Pending').toString();
+                                  final reply = (q['adminReply'] ?? '').toString().trim();
+                                  final createdRaw = (q['createdAt'] ?? '').toString();
+                                  final parsed = DateTime.tryParse(createdRaw);
+                                  final dateStr = parsed != null
+                                      ? DateFormat('dd-MM-yyyy').format(parsed.toLocal())
+                                      : '';
+                                  final badgeColor = st == 'Resolved'
+                                      ? Colors.green
+                                      : st == 'In Progress'
+                                          ? Colors.orange
+                                          : Colors.blueGrey;
+                                  return Container(
+                                    padding: EdgeInsets.all(12.w),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF9FAFB),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: AppStyles.bordercolor),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              dateStr,
+                                              style: AppStyles.greyColor_12_w500.copyWith(fontSize: 11.sp),
+                                            ),
+                                            Container(
+                                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                                              decoration: BoxDecoration(
+                                                color: badgeColor.withValues(alpha: 0.14),
+                                                borderRadius: BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                st,
+                                                style: TextStyle(
+                                                  color: badgeColor,
+                                                  fontSize: 11.sp,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        SizedBox(height: 6.h),
+                                        Text(
+                                          (q['message'] ?? '').toString(),
+                                          style: AppStyles.black_14_w500,
+                                        ),
+                                        if (reply.isNotEmpty) ...[
+                                          SizedBox(height: 8.h),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: EdgeInsets.all(8.w),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFECFDF5),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              'Reply: $reply',
+                                              style: AppStyles.black_14_w500.copyWith(
+                                                fontSize: 12.sp,
+                                                color: AppStyles.primary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                          ] else ...[
                       Text("Name", style: AppStyles.textFieldText_15_w500),
                       SizedBox(
                         height: 15.h,
@@ -436,12 +715,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                       ),
+                          ],
                     ],
                   ),
                 ),
               ],
             ),
           ),
+        );
+          },
         );
       },
     );
@@ -698,6 +980,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (isInternet) {
       var body = {
         "name": contactUsNameController.text.trim(),
+        "email": (prefs?.getString(AppConstants.userEmail) ?? emailAddressController.text).trim(),
         "contactNo": contactUsPhoneController.text.trim(),
         "message": contactUsDescriptionController.text.trim()
       };
@@ -745,42 +1028,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
   File? file;
 
   Future<void> pickAndCropImage(ImageSource source) async {
-    final XFile? image = await ImagePicker().pickImage(source: source);
-    if (image != null) {
-      // Crop the image
-      final croppedFile = await ImageCropper().cropImage(
-        sourcePath: image.path,
-        uiSettings: [
-          AndroidUiSettings(
+    try {
+      final XFile? image = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+      if (image == null) return;
+
+      String chosenPath = image.path;
+      try {
+        final croppedFile = await ImageCropper().cropImage(
+          sourcePath: image.path,
+          uiSettings: [
+            AndroidUiSettings(
               toolbarTitle: 'Crop Image',
               toolbarColor: AppStyles.primary,
               toolbarWidgetColor: Colors.white,
-              initAspectRatio: CropAspectRatioPreset.original,
-              lockAspectRatio: false),
-          IOSUiSettings(
-            minimumAspectRatio: 1.0,
-          )
-        ],
-        aspectRatioPresets: [
-          CropAspectRatioPreset.square,
-          CropAspectRatioPreset.ratio3x2,
-          CropAspectRatioPreset.original,
-          CropAspectRatioPreset.ratio4x3,
-          CropAspectRatioPreset.ratio16x9,
-        ],
-      );
-      if (croppedFile != null) {
-        setState(() {
-          file = File(croppedFile.path);
-          String fileNameWithExtension = file!.path.split('/').last;
-          List<String> parts = fileNameWithExtension.split('.');
-          String fileName = parts[0];
-          String fileExtension = parts[1];
-          if (fileName.isNotEmpty && fileExtension.isNotEmpty) {
-            uploadImgButton(fileName, fileExtension);
-          }
-        });
+              initAspectRatio: CropAspectRatioPreset.square,
+              lockAspectRatio: false,
+            ),
+            IOSUiSettings(
+              minimumAspectRatio: 1.0,
+            ),
+          ],
+          aspectRatioPresets: [
+            CropAspectRatioPreset.square,
+            CropAspectRatioPreset.ratio3x2,
+            CropAspectRatioPreset.original,
+            CropAspectRatioPreset.ratio4x3,
+            CropAspectRatioPreset.ratio16x9,
+          ],
+        );
+        if (croppedFile != null && croppedFile.path.isNotEmpty) {
+          chosenPath = croppedFile.path;
+        }
+      } catch (e) {
+        logger.e('ImageCropper fallback to original image: $e');
       }
+
+      final selectedFile = File(chosenPath);
+      if (!selectedFile.existsSync()) return;
+
+      final fileNameWithExtension = selectedFile.path.split(Platform.pathSeparator).last;
+      final dotIdx = fileNameWithExtension.lastIndexOf('.');
+      final fileName = dotIdx > 0 ? fileNameWithExtension.substring(0, dotIdx) : 'profile_${DateTime.now().millisecondsSinceEpoch}';
+      final rawExt = dotIdx > 0 ? fileNameWithExtension.substring(dotIdx + 1).toLowerCase() : 'jpg';
+      final fileExtension = rawExt == 'jpg' ? 'jpeg' : rawExt;
+
+      setState(() {
+        file = selectedFile;
+      });
+      uploadImgButton(fileName, fileExtension);
+    } catch (e) {
+      logger.e('pickAndCropImage error: $e');
+      AlertUtils.showToast('Could not pick image. Please check permissions.');
     }
   }
 
@@ -888,23 +1190,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppStyles.white,
       body: BlocConsumer<UploadImageBloc, UploadImageState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state.isCompleted) {
-            if (file != null) {
-              uploadFileApi(state.uploadImageModel?.data?.sUrl ?? "", file ?? File(''));
+            final sUrl = state.uploadImageModel?.data?.sUrl ?? "";
+            final sPath = state.uploadImageModel?.data?.sPath ?? "";
+            if (file != null && sUrl.isNotEmpty) {
+              await uploadFileApi(sUrl, file!);
             }
-            if (state.uploadImageModel?.data?.sPath != null) {
-              var body = {
-                "userImage": state.uploadImageModel?.data?.sPath ?? '',
-              };
-              BlocProvider.of<UpdateProfileBloc>(context).add(
-                PerformUpdateProfileEvent(data: body),
-              );
+            if (sPath.isNotEmpty) {
+              setState(() {
+                apiImg = sPath;
+              });
+              imagesUrl.value.add(sPath);
+              prefs?.setString(AppConstants.profilePicture, sPath);
+              if (mounted) {
+                BlocProvider.of<UpdateProfileBloc>(context).add(
+                  PerformUpdateProfileEvent(data: {"userImage": sPath}),
+                );
+              }
             }
-            imagesUrl.value.add(state.uploadImageModel?.data?.sPath ?? '');
-            prefs?.setString(AppConstants.profilePicture, state.uploadImageModel?.data?.sPath ?? "");
           } else if (state.isFailed) {
-            AlertUtils.showToast(state.errorMsg!);
+            AlertUtils.showToast(state.errorMsg ?? 'Image upload failed');
           }
         },
         builder: (context, state) {
@@ -1219,6 +1525,140 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               });
                                             },
                                           ),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        contentPadding: EdgeInsets.symmetric(vertical: 0.h, horizontal: 0.w),
+                                        leading: Icon(Icons.phone_in_talk_outlined, color: AppStyles.primary),
+                                        title: Text(
+                                          "Accept Calls",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
+                                        ),
+                                        subtitle: Text(
+                                          allowCalling ? "Incoming calls enabled" : "Incoming calls muted",
+                                          style: AppStyles.greyColor_12_w500.copyWith(fontSize: 11.sp),
+                                        ),
+                                        trailing: Transform.scale(
+                                          scale: 1.1,
+                                          child: Switch(
+                                            value: allowCalling,
+                                            activeColor: AppStyles.primary,
+                                            activeTrackColor: AppStyles.switchColor,
+                                            inactiveThumbColor: AppStyles.white,
+                                            inactiveTrackColor: AppStyles.switchColor,
+                                            onChanged: (value) async {
+                                              setState(() => allowCalling = value);
+                                              prefs?.setBool('allowCalling', value);
+                                              try {
+                                                final token = prefs?.getString(AppConstants.token) ?? '';
+                                                await D.Dio().put(
+                                                  '${APIConstants.baseUrl}/user/toggle/calling/v1',
+                                                  data: {'allowCalling': value},
+                                                  options: D.Options(headers: {'Authorization': token}),
+                                                );
+                                                AlertUtils.showToast(
+                                                  value ? 'Incoming calls enabled' : 'Incoming calls muted',
+                                                );
+                                              } catch (_) {
+                                                AlertUtils.showToast('Failed to update calling status');
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        onTap: () => _showMyContactQueriesDialog(context),
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(Icons.support_agent_outlined, color: AppStyles.primary),
+                                        trailing: Icon(
+                                          Icons.arrow_forward_ios_outlined,
+                                          color: AppStyles.black,
+                                          size: 15.h,
+                                        ),
+                                        title: Text(
+                                          "My Contact Queries",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        onTap: () {
+                                          Navigator.pushNamed(context, AppScreens.stickerOrderHistoryScreen);
+                                        },
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(Icons.qr_code_2_outlined, color: AppStyles.primary),
+                                        trailing: Icon(
+                                          Icons.arrow_forward_ios_outlined,
+                                          color: AppStyles.black,
+                                          size: 15.h,
+                                        ),
+                                        title: Text(
+                                          "Sticker Order History",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        onTap: () {
+                                          Navigator.pushNamed(
+                                            context,
+                                            AppScreens.orderHistoryScreen,
+                                            arguments: {'fromDrawer': true},
+                                          );
+                                        },
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(Icons.receipt_long_outlined, color: AppStyles.primary),
+                                        trailing: Icon(
+                                          Icons.arrow_forward_ios_outlined,
+                                          color: AppStyles.black,
+                                          size: 15.h,
+                                        ),
+                                        title: Text(
+                                          "Order History",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        onTap: () {
+                                          StreamUtil.bottomNavigationIndex.add(1);
+                                        },
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(Icons.storefront_outlined, color: AppStyles.primary),
+                                        trailing: Icon(
+                                          Icons.arrow_forward_ios_outlined,
+                                          color: AppStyles.black,
+                                          size: 15.h,
+                                        ),
+                                        title: Text(
+                                          "Shop from Digibells",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
+                                        ),
+                                      ),
+                                      Divider(),
+                                      ListTile(
+                                        onTap: () async {
+                                          final box = context.findRenderObject() as RenderBox?;
+                                          await Share.share(
+                                            Platform.isAndroid ? APIConstants.shareAndroid : APIConstants.shareIos,
+                                            subject: 'Share DigiBells',
+                                            sharePositionOrigin: box != null
+                                                ? (box.localToGlobal(Offset.zero) & box.size)
+                                                : null,
+                                          );
+                                        },
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(Icons.share_outlined, color: AppStyles.primary),
+                                        trailing: Icon(
+                                          Icons.arrow_forward_ios_outlined,
+                                          color: AppStyles.black,
+                                          size: 15.h,
+                                        ),
+                                        title: Text(
+                                          "Share DigiBells",
+                                          style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w500, fontSize: 15.sp),
                                         ),
                                       ),
                                       Divider(),

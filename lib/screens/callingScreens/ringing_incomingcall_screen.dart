@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_vibrate/flutter_vibrate.dart';
+import 'package:Digibells/api_client/api_constans.dart';
 import '../../app_screens/app_screens.dart';
 import '../../constants/asset_path.dart';
 import '../../soketIO/bloc/socket_connect_bloc.dart';
@@ -25,6 +26,7 @@ class RingingScreen extends StatefulWidget {
   final String callId;
   final int userCount;
   final List<dynamic> members;
+  final String? visitorPhoto;
 
   RingingScreen({
     super.key,
@@ -37,6 +39,7 @@ class RingingScreen extends StatefulWidget {
     required this.receiverId,
     required this.token,
     required this.channelName,
+    this.visitorPhoto,
   });
 
   static Widget create() {
@@ -236,12 +239,17 @@ class _RingingScreenState extends State<RingingScreen> {
                   child: CircleAvatar(
                     radius: 130.w,
                     backgroundColor: AppStyles.audio_call,
-                    child: Center(
-                      child: Text(
-                        capitalizeFirstLetter(widget.callerName),
-                        style: TextStyle(color: AppStyles.audio_call_text, fontWeight: FontWeight.w500, fontSize: 100.w),
-                      ),
-                    ),
+                    backgroundImage: (widget.visitorPhoto != null && widget.visitorPhoto!.isNotEmpty)
+                        ? NetworkImage('${APIConstants.imageUrl}${widget.visitorPhoto}')
+                        : null,
+                    child: (widget.visitorPhoto != null && widget.visitorPhoto!.isNotEmpty)
+                        ? null
+                        : Center(
+                            child: Text(
+                              capitalizeFirstLetter(widget.callerName),
+                              style: TextStyle(color: AppStyles.audio_call_text, fontWeight: FontWeight.w500, fontSize: 100.w),
+                            ),
+                          ),
                   ),
                 ),
                 Positioned(

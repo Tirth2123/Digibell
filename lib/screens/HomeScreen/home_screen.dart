@@ -1,4 +1,8 @@
+import 'dart:ui';
+
+import 'package:Digibells/api_client/api_constans.dart';
 import 'package:Digibells/constants/app_constants.dart';
+import 'package:dio/dio.dart';
 import 'package:Digibells/main.dart';
 import 'package:Digibells/screens/HomeScreen/forcefully_update/bloc/forcefully_update_bloc.dart';
 import 'package:Digibells/screens/HomeScreen/get_all_qr_details/bloc/get_all_qr_details_bloc.dart';
@@ -50,6 +54,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   bool isSelect = false;
   bool? noData;
+  int _pendingCallbackCount = 0;
   late TabController _tabController;
 
   @override
@@ -61,7 +66,224 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     BlocProvider.of<GetNotificationsBloc>(context).add(
       PerformGetNotificationsEvent(),
     );
+    _checkPendingCallbacks();
     super.initState();
+  }
+
+  Future<void> _checkPendingCallbacks() async {
+    try {
+      final token = prefs?.getString(AppConstants.token) ?? '';
+      if (token.isEmpty) return;
+      final resp = await Dio().get(
+        '${APIConstants.baseUrl}/callback/list/v1?status=pending',
+        options: Options(headers: {'Authorization': token}),
+      );
+      if (resp.statusCode == 200 && resp.data?['data'] is List) {
+        if (mounted) {
+          setState(() {
+            _pendingCallbackCount = (resp.data['data'] as List).length;
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  bool _isQrExpired(GetAllQRList? qr) => qr?.expired ?? false;
+
+  void _openPlanSelection(GetAllQRList? qr) {
+    if (qr == null) return;
+    Navigator.pushNamed(context, AppScreens.subscriptionScreen, arguments: {
+      'qrId': qr.sId,
+      'update': true,
+      'index': qr.type == 'hotel'
+          ? 1
+          : qr.type == 'car'
+              ? 2
+              : 0,
+    });
+  }
+
+  String _formatPlanValidityText(GetAllQRList? qr) {
+    if (qr == null) return '';
+    if (_isQrExpired(qr)) {
+      return qr.subscriptionDetails != null
+          ? 'Your subscription has expired. Tap Renew / Upgrade to reactivate this QR.'
+          : 'Your free trial has expired. Tap Renew / Upgrade to continue using this QR.';
+    }
+    if (qr.subscriptionDetails != null) {
+      final exp = DateTime.tryParse(qr.validUpto ?? '');
+      if (exp != null) {
+        final diffDays = exp.difference(DateTime.now()).inDays;
+        if (diffDays > 365 * 40) {
+          final years = (diffDays / 365).round();
+          return 'Lifetime validity ($years+ years · valid until ${formatDate(qr.validUpto ?? '')})';
+        }
+      }
+      return 'Your subscription is valid until ${formatDate(qr.validUpto ?? '')}';
+    }
+    return "You’ve received a ${qr.remainingDay ?? '3'}-day free trial as our welcome gift to you.";
+  }
+
+  Widget _buildCallHistoryIcon() {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Image.asset(
+          ImageAssetPath.callHistory,
+          height: 25.h,
+        ),
+        if (_pendingCallbackCount > 0)
+          Positioned(
+            right: -7,
+            top: -5,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+              decoration: BoxDecoration(
+                color: Colors.red,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white, width: 1.2),
+              ),
+              child: Center(
+                child: Text(
+                  _pendingCallbackCount > 9 ? '9+' : '$_pendingCallbackCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPlanFooter(GetAllQRList? qr) {
+    final expired = _isQrExpired(qr);
+    final hasPlan = qr?.subscriptionDetails != null;
+    final buttonText = expired
+        ? 'Renew / Upgrade'
+        : hasPlan
+            ? 'Upgrade'
+            : 'UpGrade';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: expired ? Colors.red.shade700 : AppStyles.primary,
+        borderRadius: BorderRadius.only(
+          bottomRight: Radius.circular(30),
+          bottomLeft: Radius.circular(30),
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(left: 25.w, right: 25.w, top: 12.h, bottom: 17.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    hasPlan
+                        ? '${qr!.subscriptionDetails?.name ?? ''}${expired ? ' (Expired)' : ''}'
+                        : (expired ? 'Trial Expired' : 'Free'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppStyles.white_15_w500.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                SizedBox(
+                  height: 35.h,
+                  child: ElevatedButton(
+                    onPressed: () => _openPlanSelection(qr),
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: AppStyles.white,
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(color: AppStyles.bordercolor),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    child: Text(
+                      buttonText,
+                      style: AppStyles.black_17_w600.copyWith(
+                        fontSize: 13.sp,
+                        color: expired ? Colors.red.shade700 : AppStyles.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              _formatPlanValidityText(qr),
+              maxLines: 3,
+              style: AppStyles.white_15_w500.copyWith(fontSize: 12.sp),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _wrapExpiredActions(GetAllQRList? qr, Widget actionsChild) {
+    if (!_isQrExpired(qr)) return actionsChild;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+          child: AbsorbPointer(
+            child: Opacity(
+              opacity: 0.4,
+              child: actionsChild,
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: () => _openPlanSelection(qr),
+          child: Container(
+            margin: EdgeInsets.symmetric(horizontal: 24.w),
+            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.red.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline, color: Colors.red.shade700, size: 28.sp),
+                SizedBox(height: 6.h),
+                Text(
+                  'Plan Expired',
+                  style: AppStyles.black_17_w600.copyWith(color: Colors.red.shade700, fontSize: 15.sp),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Tap here to renew or upgrade your plan',
+                  textAlign: TextAlign.center,
+                  style: AppStyles.greyColor_12_w500,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   int _currentIndex = 0;
@@ -305,6 +527,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       ),
                     ),
                     Divider(),
+                    _wrapExpiredActions(
+                      data?[index],
+                      Column(
+                        children: [
                     Padding(
                       padding: EdgeInsets.only(left: 15.w, right: 15.w, top: 12.h, bottom: 8.h),
                       child: Row(
@@ -320,7 +546,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             child: SizedBox(
                               width: 147.w,
                               child: Container(
-                                constraints: BoxConstraints(minHeight: 72.h),
+                                constraints: BoxConstraints(minHeight: 58.h),
                                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                                 child: Padding(
                                   padding: const EdgeInsets.all(8.0),
@@ -359,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               );
                             },
                             child: Container(
-                              constraints: BoxConstraints(minHeight: 72.h),
+                              constraints: BoxConstraints(minHeight: 58.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
@@ -398,10 +624,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               Navigator.pushNamed(
                                 context,
                                 AppScreens.callHistoryScreen,
-                              );
+                              ).then((_) => _checkPendingCallbacks());
                             },
                             child: Container(
-                              constraints: BoxConstraints(minHeight: 72.h),
+                              constraints: BoxConstraints(minHeight: 58.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
@@ -409,10 +635,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Image.asset(
-                                      ImageAssetPath.callHistory,
-                                      height: 25.h,
-                                    ),
+                                    _buildCallHistoryIcon(),
                                     SizedBox(
                                       height: 5.sp,
                                     ),
@@ -442,7 +665,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               });
                             },
                             child: Container(
-                              constraints: BoxConstraints(minHeight: 72.h),
+                              constraints: BoxConstraints(minHeight: 58.h),
                               width: 147.w,
                               decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: AppStyles.bordercolor)),
                               child: Padding(
@@ -555,79 +778,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                           ),
                         ),
                       ),
-                    SizedBox(
-                      height: 25.h,
-                    ),
-                    Container(
-                      // height: 100.h,
-                      // width: 700.w,
-                      decoration: BoxDecoration(
-                          color: AppStyles.primary,
-                          borderRadius: BorderRadius.only(bottomRight: Radius.circular(30), bottomLeft: Radius.circular(30))),
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 25.w, right: 25.w, top: 12.h, bottom: 17.h),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  data?[index].subscriptionDetails != null ? data![index].subscriptionDetails?.name ?? '' : "Free",
-                                  style: AppStyles.white_15_w500.copyWith(fontSize: 19.sp, fontWeight: FontWeight.w600),
-                                ),
-                                SizedBox(
-                                  width: 100.w,
-                                  height: 35.h,
-                                  child: ElevatedButton(
-                                    onPressed: () {
-                                      if (data?[index].subscriptionDetails == null)
-                                        Navigator.pushNamed(context, AppScreens.subscriptionScreen, arguments: {
-                                          'qrId': data?[index].sId,
-                                          'update': true,
-                                          'index': data?[index].type == 'hotel'
-                                              ? 1
-                                              : data?[index].type == 'car'
-                                                  ? 2
-                                                  : 0
-                                        });
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      elevation: 0,
-                                      backgroundColor: AppStyles.white,
-                                      padding: EdgeInsets.symmetric(vertical: 9.h),
-                                      shape: RoundedRectangleBorder(
-                                        side: BorderSide(color: AppStyles.bordercolor),
-                                        borderRadius: BorderRadius.circular(11),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      data?[index].subscriptionDetails != null
-                                          ? '₹ ${data![index].subscriptionDetails?.price.toString()}/-'
-                                          : 'UpGrade',
-                                      style: AppStyles.black_17_w600.copyWith(
-                                        fontSize: 13.sp,
-                                        color: AppStyles.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(
-                              height: 15.h,
-                            ),
-                            Text(
-                                data![index].subscriptionDetails != null
-                                    ? "Your subscription is valid until ${formatDate(data[index].validUpto ?? '')}"
-                                    : "You’ve received a ${data![index].remainingDay ?? '3'}-day free trial as our welcome gift to you.",
-                                maxLines: 3,
-                                style: AppStyles.white_15_w500.copyWith(
-                                  fontSize: 12.sp,
-                                ))
-                          ],
-                        ),
+                        ],
                       ),
                     ),
+                    SizedBox(
+                      height: 14.h,
+                    ),
+                    _buildPlanFooter(data?[index]),
                   ],
                 ),
               ),
@@ -703,6 +860,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           ),
                           Divider(),
+                          _wrapExpiredActions(
+                            filteredList[index],
+                            Column(
+                              children: [
                           Padding(
                             padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 12.h, bottom: 8.h),
                             child: Row(
@@ -798,10 +959,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                       padding: const EdgeInsets.all(8.0),
                                       child: Column(
                                         children: [
-                                          Image.asset(
-                                            ImageAssetPath.callHistory,
-                                            height: 25.h,
-                                          ),
+                                          _buildCallHistoryIcon(),
                                           SizedBox(
                                             height: 5.sp,
                                           ),
@@ -930,74 +1088,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                 ),
                               ),
                             ),
+                              ],
+                            ),
+                          ),
                           SizedBox(
                             height: 25.h,
                           ),
-                          Container(
-                            // height: 100.h,
-                            // width: 700.w,
-                            decoration: BoxDecoration(
-                                color: AppStyles.primary,
-                                borderRadius: BorderRadius.only(bottomRight: Radius.circular(30), bottomLeft: Radius.circular(30))),
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 25.w, right: 25.w, top: 12.h, bottom: 17.h),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        filteredList[index].subscriptionDetails != null
-                                            ? filteredList[index].subscriptionDetails?.name.toString() ?? ''
-                                            : "Free",
-                                        style: AppStyles.white_15_w500.copyWith(fontSize: 19.sp, fontWeight: FontWeight.w600),
-                                      ),
-                                      SizedBox(
-                                        width: 100.w,
-                                        height: 35.h,
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            if (filteredList[index].subscriptionDetails == null)
-                                              Navigator.pushNamed(context, AppScreens.subscriptionScreen,
-                                                  arguments: {'qrId': filteredList[index].sId, 'update': true, 'index': 0});
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            elevation: 0,
-                                            backgroundColor: AppStyles.white,
-                                            padding: EdgeInsets.symmetric(vertical: 9.h),
-                                            shape: RoundedRectangleBorder(
-                                              side: BorderSide(color: AppStyles.bordercolor),
-                                              borderRadius: BorderRadius.circular(11),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            filteredList[index].subscriptionDetails != null
-                                                ? '₹ ${filteredList[index].subscriptionDetails?.price.toString()}/-'
-                                                : 'UpGrade',
-                                            style: AppStyles.black_17_w600.copyWith(
-                                              fontSize: 13.sp,
-                                              color: AppStyles.primary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(
-                                    height: 15.h,
-                                  ),
-                                  Text(
-                                      filteredList[index].subscriptionDetails != null
-                                          ? "Your plan is valid until ${formatDate(filteredList[index].validUpto ?? '')}"
-                                          : "You’ve received a ${filteredList[index].remainingDay ?? '3'}-day free trial as our welcome gift to you.",
-                                      maxLines: 3,
-                                      style: AppStyles.white_15_w500.copyWith(
-                                        fontSize: 12.sp,
-                                      ))
-                                ],
-                              ),
-                            ),
-                          ),
+                          _buildPlanFooter(filteredList[index]),
                         ],
                       ),
                     ),
@@ -1087,6 +1184,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           ),
                           Divider(),
+                          _wrapExpiredActions(
+                            filteredList[index],
+                            Column(
+                              children: [
                           // Padding(
                           //   padding: EdgeInsets.only(left: 22.w, right: 22.w, top: 12.h, bottom: 8.h),
                           //   child: Column(
@@ -1307,10 +1408,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                       padding: const EdgeInsets.all(8.0),
                                       child: Column(
                                         children: [
-                                          Image.asset(
-                                            ImageAssetPath.callHistory,
-                                            height: 25.h,
-                                          ),
+                                          _buildCallHistoryIcon(),
                                           SizedBox(
                                             height: 5.sp,
                                           ),
@@ -1439,74 +1537,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                 ),
                               ),
                             ),
+                              ],
+                            ),
+                          ),
                           SizedBox(
                             height: 25.h,
                           ),
-                          Container(
-                            // height: 100.h,
-                            // width: 700.w,
-                            decoration: BoxDecoration(
-                                color: AppStyles.primary,
-                                borderRadius: BorderRadius.only(bottomRight: Radius.circular(30), bottomLeft: Radius.circular(30))),
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 25.w, right: 25.w, top: 12.h, bottom: 17.h),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        filteredList[index].subscriptionDetails != null
-                                            ? filteredList[index].subscriptionDetails?.name.toString() ?? ''
-                                            : "Free",
-                                        style: AppStyles.white_15_w500.copyWith(fontSize: 19.sp, fontWeight: FontWeight.w600),
-                                      ),
-                                      SizedBox(
-                                        width: 100.w,
-                                        height: 35.h,
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            if (filteredList[index].subscriptionDetails == null)
-                                              Navigator.pushNamed(context, AppScreens.subscriptionScreen,
-                                                  arguments: {'qrId': filteredList[index].sId, 'update': true, 'index': 1});
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            elevation: 0,
-                                            backgroundColor: AppStyles.white,
-                                            padding: EdgeInsets.symmetric(vertical: 9.h),
-                                            shape: RoundedRectangleBorder(
-                                              side: BorderSide(color: AppStyles.bordercolor),
-                                              borderRadius: BorderRadius.circular(11),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            filteredList[index].subscriptionDetails != null
-                                                ? '₹ ${filteredList[index].subscriptionDetails?.price.toString()}/-'
-                                                : 'UpGrade',
-                                            style: AppStyles.black_17_w600.copyWith(
-                                              fontSize: 13.sp,
-                                              color: AppStyles.primary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(
-                                    height: 15.h,
-                                  ),
-                                  Text(
-                                      filteredList[index].subscriptionDetails != null
-                                          ? "Your plan is valid until ${formatDate(filteredList[index].validUpto ?? '')}"
-                                          : "You’ve received a ${filteredList[index].remainingDay ?? '3'}-day free trial as our welcome gift to you.",
-                                      maxLines: 3,
-                                      style: AppStyles.white_15_w500.copyWith(
-                                        fontSize: 12.sp,
-                                      ))
-                                ],
-                              ),
-                            ),
-                          ),
+                          _buildPlanFooter(filteredList[index]),
                         ],
                       ),
                     ),
@@ -1581,6 +1618,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           ),
                           Divider(),
+                          _wrapExpiredActions(
+                            filteredList[index],
+                            Column(
+                              children: [
                           Padding(
                             padding: EdgeInsets.only(left: 22.w, right: 22.w, top: 12.h, bottom: 8.h),
                             child: Row(
@@ -1676,10 +1717,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                       padding: const EdgeInsets.all(8.0),
                                       child: Column(
                                         children: [
-                                          Image.asset(
-                                            ImageAssetPath.callHistory,
-                                            height: 25.h,
-                                          ),
+                                          _buildCallHistoryIcon(),
                                           SizedBox(
                                             height: 5.sp,
                                           ),
@@ -1808,74 +1846,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                                 ),
                               ),
                             ),
+                              ],
+                            ),
+                          ),
                           SizedBox(
                             height: 25.h,
                           ),
-                          Container(
-                            // height: 100.h,
-                            // width: 700.w,
-                            decoration: BoxDecoration(
-                                color: AppStyles.primary,
-                                borderRadius: BorderRadius.only(bottomRight: Radius.circular(30), bottomLeft: Radius.circular(30))),
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 25.w, right: 25.w, top: 12.h, bottom: 17.h),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        filteredList[index].subscriptionDetails != null
-                                            ? filteredList[index].subscriptionDetails?.name.toString() ?? ''
-                                            : "Free",
-                                        style: AppStyles.white_15_w500.copyWith(fontSize: 19.sp, fontWeight: FontWeight.w600),
-                                      ),
-                                      SizedBox(
-                                        width: 100.w,
-                                        height: 35.h,
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            if (filteredList[index].subscriptionDetails == null)
-                                              Navigator.pushNamed(context, AppScreens.subscriptionScreen,
-                                                  arguments: {'qrId': filteredList[index].sId, 'update': true, 'index': 2});
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            elevation: 0,
-                                            backgroundColor: AppStyles.white,
-                                            padding: EdgeInsets.symmetric(vertical: 9.h),
-                                            shape: RoundedRectangleBorder(
-                                              side: BorderSide(color: AppStyles.bordercolor),
-                                              borderRadius: BorderRadius.circular(11),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            filteredList[index].subscriptionDetails != null
-                                                ? '₹ ${filteredList[index].subscriptionDetails?.price.toString()}/-'
-                                                : 'UpGrade',
-                                            style: AppStyles.black_17_w600.copyWith(
-                                              fontSize: 13.sp,
-                                              color: AppStyles.primary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(
-                                    height: 15.h,
-                                  ),
-                                  Text(
-                                      filteredList[index].subscriptionDetails != null
-                                          ? "Your plan is valid until ${formatDate(filteredList[index].validUpto ?? '')}"
-                                          : "You’ve received a ${filteredList[index].remainingDay ?? '3'}-day free trial as our welcome gift to you.",
-                                      maxLines: 3,
-                                      style: AppStyles.white_15_w500.copyWith(
-                                        fontSize: 12.sp,
-                                      ))
-                                ],
-                              ),
-                            ),
-                          ),
+                          _buildPlanFooter(filteredList[index]),
                         ],
                       ),
                     ),

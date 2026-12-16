@@ -10,9 +10,9 @@ class GetNotificationsRepositoryImpl extends GetNotificationsRepository {
   final _dio = GetIt.I<Dio>();
 
   @override
-  Future<ApiResponse<GetNotificationsModel>> get() async {
+  Future<ApiResponse<GetNotificationsModel>> get({int page = 1, int limit = 20}) async {
     try {
-      final response = await _dio.get(APIConstants.getNotification);
+      final response = await _dio.get('${APIConstants.getNotification}?page=$page&limit=$limit');
       final newResponse = GetNotificationsModel.fromJson(response.data);
       return ApiResponse.success(data: newResponse);
     } on DioError catch (error) {

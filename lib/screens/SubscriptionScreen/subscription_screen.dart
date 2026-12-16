@@ -522,6 +522,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                   ],
                                 ),
                               ),
+                              Container(
+                                width: double.infinity,
+                                margin: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 12.h),
+                                padding: EdgeInsets.all(10.w),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF6F8F7),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppStyles.bordercolor),
+                                ),
+                                child: Text(
+                                  'Terms & Conditions: Lifetime plan validity is 15 years. All payments are one-time with no auto-renewal. You can upgrade your plan anytime.',
+                                  style: AppStyles.greyColor_12_w500.copyWith(fontSize: 11.sp),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -639,14 +653,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                 SizedBox(
                                   width: 10.w,
                                 ),
-                                Text(
-                                  data?[index].name ?? '',
-                                  style: AppStyles.white_20_w600.copyWith(fontSize: 18.sp),
+                                Expanded(
+                                  child: Text(
+                                    data?[index].name ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
+                                  ),
                                 ),
-                                Spacer(),
+                                SizedBox(width: 8.w),
                                 Text(
-                                  "${data?[index].price ?? ''}/-",
-                                  style: AppStyles.white_20_w600,
+                                  (data?[index].name ?? '').toLowerCase().contains('lifetime')
+                                      ? "₹${data?[index].price ?? ''} / Lifetime"
+                                      : "₹${data?[index].price ?? ''} / Year",
+                                  style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
                                 )
                               ],
                             ),
@@ -678,6 +698,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                   ),
                                 ],
                               ),
+                              if ((data?[index].type == 'hotel') && (data?[index].qrGeneration ?? 0) > 0) ...[
+                                SizedBox(height: 10.h),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.circle,
+                                      color: AppStyles.black,
+                                      size: 5.sp,
+                                    ),
+                                    SizedBox(width: 15.w),
+                                    Text(
+                                      "No. of Rooms :",
+                                      style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
+                                    ),
+                                    Spacer(),
+                                    Text(
+                                      data![index].qrGeneration.toString(),
+                                      style: AppStyles.black_17_w600.copyWith(fontSize: 15.sp),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               SizedBox(
                                 height: 10.h,
                               ),
@@ -793,7 +836,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                     width: 15.w,
                                   ),
                                   Text(
-                                    "Vistor Photo Capture",
+                                    "Visitor Photo Capture",
                                     style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
                                   ),
                                   Spacer(),
@@ -864,14 +907,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                 SizedBox(
                                   width: 10.w,
                                 ),
-                                Text(
-                                  data?[index].name ?? '',
-                                  style: AppStyles.white_20_w600.copyWith(fontSize: 18.sp),
+                                Expanded(
+                                  child: Text(
+                                    data?[index].name ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
+                                  ),
                                 ),
-                                Spacer(),
+                                SizedBox(width: 8.w),
                                 Text(
-                                  "${data?[index].price ?? ''}/-",
-                                  style: AppStyles.white_20_w600,
+                                  (data?[index].name ?? '').toLowerCase().contains('lifetime')
+                                      ? "₹${data?[index].price ?? ''} / Lifetime"
+                                      : "₹${data?[index].price ?? ''} / Year",
+                                  style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
                                 )
                               ],
                             ),
@@ -903,6 +952,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                   ),
                                 ],
                               ),
+                              if ((data?[index].type == 'hotel') && (data?[index].qrGeneration ?? 0) > 0) ...[
+                                SizedBox(height: 10.h),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.circle,
+                                      color: AppStyles.black,
+                                      size: 5.sp,
+                                    ),
+                                    SizedBox(width: 15.w),
+                                    Text(
+                                      "No. of Rooms :",
+                                      style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
+                                    ),
+                                    Spacer(),
+                                    Text(
+                                      data![index].qrGeneration.toString(),
+                                      style: AppStyles.black_17_w600.copyWith(fontSize: 15.sp),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               SizedBox(
                                 height: 10.h,
                               ),
@@ -1018,7 +1090,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                     width: 15.w,
                                   ),
                                   Text(
-                                    "Vistor Photo Capture",
+                                    "Visitor Photo Capture",
                                     style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
                                   ),
                                   Spacer(),
@@ -1087,14 +1159,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                 SizedBox(
                                   width: 15.w,
                                 ),
-                                Text(
-                                  data?[index].name ?? '',
-                                  style: AppStyles.white_20_w600.copyWith(fontSize: 18.sp),
+                                Expanded(
+                                  child: Text(
+                                    data?[index].name ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
+                                  ),
                                 ),
-                                Spacer(),
+                                SizedBox(width: 8.w),
                                 Text(
-                                  "${data?[index].price ?? ''}/-",
-                                  style: AppStyles.white_20_w600,
+                                  (data?[index].name ?? '').toLowerCase().contains('lifetime')
+                                      ? "₹${data?[index].price ?? ''} / Lifetime"
+                                      : "₹${data?[index].price ?? ''} / Year",
+                                  style: AppStyles.white_20_w600.copyWith(fontSize: 16.sp),
                                 )
                               ],
                             ),
@@ -1126,6 +1204,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                   ),
                                 ],
                               ),
+                              if ((data?[index].type == 'hotel') && (data?[index].qrGeneration ?? 0) > 0) ...[
+                                SizedBox(height: 10.h),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.circle,
+                                      color: AppStyles.black,
+                                      size: 5.sp,
+                                    ),
+                                    SizedBox(width: 15.w),
+                                    Text(
+                                      "No. of Rooms :",
+                                      style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
+                                    ),
+                                    Spacer(),
+                                    Text(
+                                      data![index].qrGeneration.toString(),
+                                      style: AppStyles.black_17_w600.copyWith(fontSize: 15.sp),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               SizedBox(
                                 height: 10.h,
                               ),
@@ -1241,7 +1342,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with TickerProv
                                     width: 15.w,
                                   ),
                                   Text(
-                                    "Vistor Photo Capture",
+                                    "Visitor Photo Capture",
                                     style: AppStyles.black_17_w600.copyWith(fontWeight: FontWeight.w400, fontSize: 15.sp),
                                   ),
                                   Spacer(),
