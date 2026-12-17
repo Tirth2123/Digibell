@@ -45,6 +45,8 @@ class SubscriptionList {
   bool? visitorHistory;
   bool? visitorPhotoCapture;
   bool? smartMonthMisReport;
+  bool? maskedCallback;
+  int? validityYears;
   bool? active;
   bool? deleted;
   String? createdBy;
@@ -66,6 +68,8 @@ class SubscriptionList {
       this.visitorHistory,
       this.visitorPhotoCapture,
       this.smartMonthMisReport,
+      this.maskedCallback,
+      this.validityYears,
       this.active,
       this.deleted,
       this.createdBy,
@@ -87,6 +91,8 @@ class SubscriptionList {
     visitorHistory = json['visitorHistory'];
     visitorPhotoCapture = json['visitorPhotoCapture'];
     smartMonthMisReport = json['smartMonthMisReport'];
+    maskedCallback = json['maskedCallback'];
+    validityYears = json['validityYears'];
     active = json['active'];
     deleted = json['deleted'];
     createdBy = json['createdBy'];
@@ -110,6 +116,8 @@ class SubscriptionList {
     data['visitorHistory'] = this.visitorHistory;
     data['visitorPhotoCapture'] = this.visitorPhotoCapture;
     data['smartMonthMisReport'] = this.smartMonthMisReport;
+    data['maskedCallback'] = this.maskedCallback;
+    data['validityYears'] = this.validityYears;
     data['active'] = this.active;
     data['deleted'] = this.deleted;
     data['createdBy'] = this.createdBy;

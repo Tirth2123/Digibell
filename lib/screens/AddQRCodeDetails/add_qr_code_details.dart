@@ -109,106 +109,111 @@ class _AddQrCodeDetailsState extends State<AddQrCodeDetails> with SingleTickerPr
   Widget _buildCategorySelector() {
     final categories = [
       {
+        'index': 2,
+        'title': 'Car / Parking Tag',
+        'subtitle': '',
+        'icon': Icons.directions_car_outlined,
+      },
+      {
         'index': 0,
-        'title': 'Home — Video Doorbell',
-        'subtitle': 'Smart video & audio doorbell for your home or flat',
+        'title': 'Home / Video Doorbell',
+        'subtitle': '',
         'icon': Icons.home_outlined,
       },
       {
         'index': 1,
-        'title': 'Hotel — Reception & Rooms',
-        'subtitle': 'Reception, room service & multi-room QR codes',
-        'icon': Icons.hotel_outlined,
-      },
-      {
-        'index': 2,
-        'title': 'Car — QR Parking Sticker',
-        'subtitle': 'Parking alerts & masked calling for your vehicle',
-        'icon': Icons.directions_car_outlined,
+        'title': 'Hotel / Villa / Resort',
+        'subtitle': 'Select your property type',
+        'icon': Icons.apartment_outlined,
       },
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Select QR Category',
-          style: AppStyles.black_17_w600.copyWith(fontSize: 20.sp),
-        ),
-        SizedBox(height: 6.h),
-        Text(
-          'Choose where you will place this QR code before entering details.',
-          style: AppStyles.greyColor_12_w500.copyWith(fontSize: 13.sp),
-        ),
-        SizedBox(height: 24.h),
-        ...categories.map((cat) {
-          final idx = cat['index'] as int;
-          final isCurrent = _tabController.index == idx;
-          return GestureDetector(
-            onTap: () {
-              clearCTRL();
-              setState(() {
-                _tabController.index = idx;
-                _categorySelected = true;
-              });
-            },
-            child: Container(
-              margin: EdgeInsets.only(bottom: 16.h),
-              padding: EdgeInsets.all(18.w),
-              decoration: BoxDecoration(
-                color: isCurrent ? const Color(0xFFF0F7F5) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isCurrent ? AppStyles.primary : AppStyles.bordercolor,
-                  width: isCurrent ? 1.8 : 1,
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Select QR Category',
+            style: AppStyles.black_17_w600.copyWith(fontSize: 20.sp),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            "Choose what you're activating this QR code for.",
+            style: AppStyles.greyColor_12_w500.copyWith(fontSize: 13.sp),
+          ),
+          SizedBox(height: 20.h),
+          ...categories.map((cat) {
+            final idx = cat['index'] as int;
+            final subtitle = (cat['subtitle'] as String).trim();
+            return GestureDetector(
+              onTap: () {
+                clearCTRL();
+                setState(() {
+                  _tabController.index = idx;
+                  _categorySelected = true;
+                });
+              },
+              child: Container(
+                margin: EdgeInsets.only(bottom: 14.h),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppStyles.primary, width: 1.3),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(10.w),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE6F2EE),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        cat['icon'] as IconData,
+                        color: AppStyles.primary,
+                        size: 24.sp,
+                      ),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cat['title'] as String,
+                            style: AppStyles.black_17_w600.copyWith(fontSize: 15.sp),
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            SizedBox(height: 2.h),
+                            Text(
+                              subtitle,
+                              style: AppStyles.greyColor_12_w500.copyWith(fontSize: 12.sp),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, size: 22.sp, color: AppStyles.primary),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: AppStyles.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      cat['icon'] as IconData,
-                      color: AppStyles.primary,
-                      size: 28.sp,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          cat['title'] as String,
-                          style: AppStyles.black_17_w600.copyWith(fontSize: 16.sp),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          cat['subtitle'] as String,
-                          style: AppStyles.greyColor_12_w500.copyWith(fontSize: 12.sp),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.arrow_forward_ios, size: 16.sp, color: AppStyles.primary),
-                ],
-              ),
-            ),
-          );
-        }),
-        SizedBox(height: 40.h),
-      ],
+            );
+          }),
+        ],
+      ),
     );
   }
 
